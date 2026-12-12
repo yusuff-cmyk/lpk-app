@@ -1,0 +1,268 @@
+{
+  "entities": {
+    "Role": {
+      "title": "Role",
+      "description": "Peran dan divisi perusahaan LPK beserta matriks hak akses RBAC",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 2, "maxLength": 64, "pattern": "^[a-z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "division": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "description": { "type": "string", "minLength": 0, "maxLength": 240 },
+        "permissions": { "type": "array", "description": "Daftar izin RBAC divisi (maksimal 15)" },
+        "isSystem": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "division", "description", "permissions", "isSystem", "createdAt", "updatedAt"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Profil pengguna internal LPK dan penetapan role RBAC",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "minLength": 5, "maxLength": 120 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "roleId": { "type": "string", "minLength": 2, "maxLength": 64, "pattern": "^[a-z0-9_\\-]+$" },
+        "division": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "status": { "type": "string", "enum": ["active", "pending", "suspended"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "roleId", "division", "status", "createdAt", "updatedAt"]
+    },
+    "StaffInvite": {
+      "title": "StaffInvite",
+      "description": "Undangan pra-otorisasi staf internal berdasarkan email",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "format": "email", "minLength": 5, "maxLength": 120 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "roleId": { "type": "string", "minLength": 2, "maxLength": 64, "pattern": "^[a-z0-9_\\-]+$" },
+        "division": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "displayName", "roleId", "division", "createdBy", "createdAt"]
+    },
+    "Sponsor": {
+      "title": "Sponsor",
+      "description": "Data Sponsor atau perekomendasi peserta LPK dalam sistem referal",
+      "type": "object",
+      "properties": {
+        "sponsorCode": { "type": "string", "minLength": 5, "maxLength": 24, "pattern": "^SPN-[0-9]{3,6}$" },
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "phone": { "type": "string", "minLength": 8, "maxLength": 24 },
+        "email": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "category": { "type": "string", "enum": ["Perorangan", "Alumni", "Mitra Daerah", "Internal Staf"] },
+        "bankInfo": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "commissionRate": { "type": "number" },
+        "status": { "type": "string", "enum": ["aktif", "nonaktif"] },
+        "notes": { "type": "string", "minLength": 0, "maxLength": 300 },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["sponsorCode", "fullName", "phone", "email", "category", "bankInfo", "commissionRate", "status", "notes", "createdBy", "createdAt", "updatedAt"]
+    },
+    "Candidate": {
+      "title": "Candidate",
+      "description": "Data peserta LPK beserta Sponsor wajib, validasi admin pendaftaran, status kepesertaan, dan penyaluran luar negeri",
+      "type": "object",
+      "properties": {
+        "registrationNo": { "type": "string", "minLength": 6, "maxLength": 24, "pattern": "^LPK-[0-9]{4}-[0-9]{3,6}$" },
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "nik": { "type": "string", "minLength": 16, "maxLength": 16, "pattern": "^[0-9]{16}$" },
+        "phone": { "type": "string", "minLength": 8, "maxLength": 24 },
+        "email": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "targetCountry": { "type": "string", "enum": ["Jepang", "Korea Selatan", "Taiwan", "Singapura", "Jerman", "Australia", "Lainnya"] },
+        "jobSector": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "marketingSource": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "sponsorId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sponsorCode": { "type": "string", "minLength": 2, "maxLength": 24 },
+        "sponsorName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "documentsCount": { "type": "number" },
+        "membershipStatus": { "type": "string", "enum": ["aktif", "md", "nonaktif", "cuti", "selesai"] },
+        "adminMcuChecked": { "type": "boolean" },
+        "adminDocsValidated": { "type": "boolean" },
+        "adminVerificationStatus": { "type": "string", "enum": ["menunggu", "lolos", "ditolak"] },
+        "adminVerificationNotes": { "type": "string", "minLength": 0, "maxLength": 300 },
+        "adminVerifiedBy": { "type": "string", "minLength": 0, "maxLength": 100 },
+        "adminVerifiedAt": { "type": "string", "minLength": 0, "maxLength": 30 },
+        "stage": { "type": "string", "enum": ["terdaftar", "verifikasi_admin", "seleksi_hr", "pelatihan", "proses_visa", "berangkat", "batal"] },
+        "hrScore": { "type": "number" },
+        "medicalStatus": { "type": "string", "enum": ["belum", "fit", "perlu_tindak_lanjut"] },
+        "passportNo": { "type": "string", "minLength": 0, "maxLength": 30 },
+        "departureDate": { "type": "string", "minLength": 0, "maxLength": 20 },
+        "packageFee": { "type": "number" },
+        "paidAmount": { "type": "number" },
+        "notes": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["registrationNo", "fullName", "nik", "phone", "email", "targetCountry", "jobSector", "marketingSource", "sponsorId", "sponsorCode", "sponsorName", "documentsCount", "membershipStatus", "adminMcuChecked", "adminDocsValidated", "adminVerificationStatus", "adminVerificationNotes", "adminVerifiedBy", "adminVerifiedAt", "stage", "hrScore", "medicalStatus", "passportNo", "departureDate", "packageFee", "paidAmount", "notes", "createdBy", "createdAt", "updatedAt"]
+    },
+    "CandidateDocument": {
+      "title": "CandidateDocument",
+      "description": "Lampiran dokumen hasil scan atau unggahan peserta LPK",
+      "type": "object",
+      "properties": {
+        "docType": { "type": "string", "enum": ["KTP", "KK", "Ijazah", "Akta Kelahiran", "Paspor", "SKCK", "Foto", "Lainnya"] },
+        "fileName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "mimeType": { "type": "string", "minLength": 3, "maxLength": 60 },
+        "dataUrl": { "type": "string", "minLength": 10, "maxLength": 450000 },
+        "fileSizeBytes": { "type": "number" },
+        "verified": { "type": "boolean" },
+        "uploadedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["docType", "fileName", "mimeType", "dataUrl", "fileSizeBytes", "verified", "uploadedBy", "createdAt"]
+    },
+    "Invoice": {
+      "title": "Invoice",
+      "description": "Tagihan biaya pendidikan dan penempatan peserta LPK",
+      "type": "object",
+      "properties": {
+        "invoiceNo": { "type": "string", "minLength": 6, "maxLength": 24, "pattern": "^INV-[0-9]{4}-[0-9]{3,6}$" },
+        "candidateId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "candidateName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "targetCountry": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "title": { "type": "string", "minLength": 3, "maxLength": 140 },
+        "amount": { "type": "number" },
+        "paidAmount": { "type": "number" },
+        "status": { "type": "string", "enum": ["belum_lunas", "sebagian", "lunas", "batal"] },
+        "dueDate": { "type": "string", "minLength": 8, "maxLength": 20 },
+        "paymentMethod": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "paidAt": { "type": "string", "minLength": 0, "maxLength": 30 },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["invoiceNo", "candidateId", "candidateName", "targetCountry", "title", "amount", "paidAmount", "status", "dueDate", "paymentMethod", "paidAt", "createdBy", "createdAt", "updatedAt"]
+    },
+    "Transaction": {
+      "title": "Transaction",
+      "description": "Catatan arus kas pemasukan dan pengeluaran LPK real-time",
+      "type": "object",
+      "properties": {
+        "type": { "type": "string", "enum": ["pemasukan", "pengeluaran"] },
+        "category": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "description": { "type": "string", "minLength": 2, "maxLength": 200 },
+        "amount": { "type": "number" },
+        "date": { "type": "string", "minLength": 8, "maxLength": 20 },
+        "referenceId": { "type": "string", "minLength": 0, "maxLength": 128 },
+        "division": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["type", "category", "description", "amount", "date", "referenceId", "division", "createdBy", "createdAt", "updatedAt"]
+    },
+    "Campaign": {
+      "title": "Campaign",
+      "description": "Kampanye rekrutmen tenaga kerja oleh divisi Marketing",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "channel": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "targetCountry": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "budget": { "type": "number" },
+        "leadsCount": { "type": "number" },
+        "convertedCount": { "type": "number" },
+        "status": { "type": "string", "enum": ["aktif", "selesai", "draft"] },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "channel", "targetCountry", "budget", "leadsCount", "convertedCount", "status", "createdBy", "createdAt", "updatedAt"]
+    },
+    "ActivityLog": {
+      "title": "ActivityLog",
+      "description": "Catatan audit log aktivitas pengguna internal LPK",
+      "type": "object",
+      "properties": {
+        "actorUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "actorName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "actorEmail": { "type": "string", "minLength": 3, "maxLength": 120 },
+        "actorRole": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "actorDivision": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "action": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "module": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "targetId": { "type": "string", "minLength": 0, "maxLength": 128 },
+        "details": { "type": "string", "minLength": 2, "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["actorUid", "actorName", "actorEmail", "actorRole", "actorDivision", "action", "module", "targetId", "details", "createdAt"]
+    },
+    "EmployeeAttendance": {
+      "title": "EmployeeAttendance",
+      "description": "Absensi harian karyawan berbasis sesi login dan verifikasi selfie",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "userEmail": { "type": "string", "minLength": 3, "maxLength": 120 },
+        "roleName": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "division": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "date": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "checkInTime": { "type": "string", "minLength": 4, "maxLength": 20 },
+        "selfieDataUrl": { "type": "string", "minLength": 20, "maxLength": 250000 },
+        "notes": { "type": "string", "minLength": 0, "maxLength": 200 },
+        "loginSessions": { "type": "number" },
+        "lastLoginAt": { "type": "string", "minLength": 4, "maxLength": 30 },
+        "deviceInfo": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "userName", "userEmail", "roleName", "division", "date", "checkInTime", "selfieDataUrl", "notes", "loginSessions", "lastLoginAt", "deviceInfo", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/roles/{roleId}": {
+      "schema": { "$ref": "#/entities/Role" },
+      "description": "Koleksi definisi peran/divisi dan daftar hak akses RBAC"
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Koleksi profil staf internal LPK (PII terisolasi)"
+    },
+    "/staffInvites/{inviteId}": {
+      "schema": { "$ref": "#/entities/StaffInvite" },
+      "description": "Koleksi pra-otorisasi email staf oleh Manajer"
+    },
+    "/sponsors/{sponsorId}": {
+      "schema": { "$ref": "#/entities/Sponsor" },
+      "description": "Koleksi data Sponsor (perekomendasi peserta) dan skema komisi referal"
+    },
+    "/candidates/{candidateId}": {
+      "schema": { "$ref": "#/entities/Candidate" },
+      "description": "Koleksi pendaftaran peserta LPK dan proses penempatan"
+    },
+    "/candidates/{candidateId}/documents/{docId}": {
+      "schema": { "$ref": "#/entities/CandidateDocument" },
+      "description": "Subkoleksi lampiran hasil scan dokumen pendukung peserta"
+    },
+    "/invoices/{invoiceId}": {
+      "schema": { "$ref": "#/entities/Invoice" },
+      "description": "Koleksi tagihan dan status pembayaran peserta"
+    },
+    "/transactions/{transactionId}": {
+      "schema": { "$ref": "#/entities/Transaction" },
+      "description": "Koleksi arus kas pemasukan dan pengeluaran real-time"
+    },
+    "/campaigns/{campaignId}": {
+      "schema": { "$ref": "#/entities/Campaign" },
+      "description": "Koleksi kampanye rekrutmen divisi Marketing"
+    },
+    "/activityLogs/{logId}": {
+      "schema": { "$ref": "#/entities/ActivityLog" },
+      "description": "Koleksi log audit aktivitas seluruh pengguna (append-only)"
+    },
+    "/attendances/{attendanceId}": {
+      "schema": { "$ref": "#/entities/EmployeeAttendance" },
+      "description": "Koleksi absensi harian karyawan berbasis sesi login dan foto selfie"
+    }
+  }
+}

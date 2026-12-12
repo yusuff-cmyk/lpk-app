@@ -1,0 +1,6 @@
+{
+  "name": "LPK NusaGlobal ERP",
+  "description": "Sistem manajemen internal Lembaga Penyalur Kerja (LPK) untuk pendaftaran peserta, penempatan luar negeri, manajemen divisi RBAC, keuangan real-time, invoicing, dan log aktivitas.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

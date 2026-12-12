@@ -1,0 +1,101 @@
+/**
+ * Security test suite verifying the "Dirty Dozen" adversarial payloads
+ * against firestore.rules using @firebase/rules-unit-testing (emulator reference).
+ */
+export const dirtyDozenSecurityCases = [
+  {
+    id: 1,
+    name: 'Unregistered User Self-Registration Blocked',
+    collection: 'users',
+    expected: 'PERMISSION_DENIED',
+    payload: { uid: 'stranger_uid', email: 'stranger@example.com', displayName: 'Stranger', roleId: 'pending', division: 'Umum', status: 'pending' },
+  },
+  {
+    id: 2,
+    name: 'Shadow Field Injection on Roles',
+    collection: 'roles',
+    expected: 'PERMISSION_DENIED',
+    payload: { id: 'custom', name: 'Custom', division: 'Ops', description: '', permissions: ['view_dashboard'], isSystem: false, ghostFlag: true },
+  },
+  {
+    id: 3,
+    name: 'Unverified Email Spoofing',
+    collection: 'roles',
+    expected: 'PERMISSION_DENIED',
+    authContext: { uid: 'spoof', email: 'yusuf.jyuubi@gmail.com', email_verified: false },
+  },
+  {
+    id: 4,
+    name: 'Blanket User List Scraping',
+    collection: 'users',
+    operation: 'list',
+    expected: 'PERMISSION_DENIED',
+    authContext: { uid: 'staff_uid', roleId: 'administrasi' },
+  },
+  {
+    id: 5,
+    name: 'Orphan Invoice Creation',
+    collection: 'invoices',
+    expected: 'PERMISSION_DENIED',
+    payload: { candidateId: 'nonexistent_candidate', amount: 5000000, paidAmount: 0, status: 'belum_lunas' },
+  },
+  {
+    id: 6,
+    name: 'Invoice PaidAmount Exceeding Amount',
+    collection: 'invoices',
+    expected: 'PERMISSION_DENIED',
+    payload: { amount: 1000000, paidAmount: 9999999, status: 'lunas' },
+  },
+  {
+    id: 7,
+    name: 'Terminal Invoice Tampering by Non-Manager',
+    collection: 'invoices',
+    operation: 'update',
+    expected: 'PERMISSION_DENIED',
+    existing: { status: 'lunas' },
+  },
+  {
+    id: 8,
+    name: 'Terminal Candidate Tampering by Non-Manager',
+    collection: 'candidates',
+    operation: 'update',
+    expected: 'PERMISSION_DENIED',
+    existing: { stage: 'berangkat' },
+  },
+  {
+    id: 9,
+    name: 'Audit Log Actor Spoofing',
+    collection: 'activityLogs',
+    expected: 'PERMISSION_DENIED',
+    payload: { actorUid: 'another_uid', action: 'LOGIN' },
+  },
+  {
+    id: 10,
+    name: 'Audit Log Deletion Attempt',
+    collection: 'activityLogs',
+    operation: 'delete',
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    id: 11,
+    name: 'Document ID Poisoning',
+    collection: 'candidates',
+    docId: 'invalid$id!with#chars',
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    id: 12,
+    name: 'Client Backdated CreatedAt Timestamp',
+    collection: 'transactions',
+    expected: 'PERMISSION_DENIED',
+    payload: { createdAt: '2020-01-01T00:00:00Z' },
+  },
+  {
+    id: 13,
+    name: 'Attendance Identity & Selfie Immutability Spoofing',
+    collection: 'attendances',
+    docId: 'other_uid_2026-12-12',
+    expected: 'PERMISSION_DENIED',
+    payload: { uid: 'other_uid', date: '2026-12-12', loginSessions: 1 },
+  },
+];

@@ -1,0 +1,634 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net (Default-Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Core Global Helpers (minimal database-scope footprint)
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isVerifiedUser() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedManager() {
+      return isVerifiedUser() && request.auth.token.email == 'yusuf.jyuubi@gmail.com';
+    }
+
+    function userDoc() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function isActiveStaff() {
+      return isVerifiedUser()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && userDoc().status == 'active';
+    }
+
+    function isManager() {
+      return isBootstrappedManager() || (isActiveStaff() && userDoc().roleId == 'manajer');
+    }
+
+    function hasPermission(perm) {
+      return isManager() || (
+        isActiveStaff() &&
+        exists(/databases/$(database)/documents/roles/$(userDoc().roleId)) &&
+        perm in get(/databases/$(database)/documents/roles/$(userDoc().roleId)).data.permissions
+      );
+    }
+
+    // 3. Collection Rules (per-collection validation blueprints)
+    match /roles/{roleId} {
+      function isValidRole(data) {
+        return data.keys().hasAll(['id', 'name', 'division', 'description', 'permissions', 'isSystem', 'createdAt', 'updatedAt'])
+          && data.keys().hasOnly(['id', 'name', 'division', 'description', 'permissions', 'isSystem', 'createdAt', 'updatedAt'])
+          && data.id is string && data.id.size() >= 2 && data.id.size() <= 64 && data.id.matches('^[a-z0-9_\\-]+$')
+          && data.name is string && data.name.size() >= 2 && data.name.size() <= 60
+          && data.division is string && data.division.size() >= 2 && data.division.size() <= 60
+          && data.description is string && data.description.size() <= 240
+          && data.permissions is list && data.permissions.size() >= 1 && data.permissions.size() <= 15
+          && data.permissions[0] is string
+          && data.permissions.hasOnly([
+            'view_dashboard', 'manage_candidates', 'manage_sponsors', 'manage_finance', 'manage_invoices',
+            'manage_hr', 'manage_operations', 'manage_marketing', 'manage_roles',
+            'manage_users', 'view_activity_logs', 'export_reports'
+          ])
+          && data.isSystem is bool
+          && data.createdAt is timestamp
+          && data.updatedAt is timestamp;
+      }
+
+      allow get: if isValidId(roleId) && (isBootstrappedManager() || isActiveStaff());
+      allow list: if isBootstrappedManager() || isActiveStaff();
+      allow create: if isValidId(roleId)
+        && isVerifiedUser()
+        && isValidRole(incoming())
+        && incoming().id == roleId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (isManager() || hasPermission('manage_roles'));
+      allow update: if isValidId(roleId)
+        && isVerifiedUser()
+        && isValidRole(incoming())
+        && incoming().id == existing().id
+        && incoming().isSystem == existing().isSystem
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'division', 'description', 'permissions', 'updatedAt'])
+        && (isManager() || hasPermission('manage_roles'));
+      allow delete: if isValidId(roleId)
+        && isVerifiedUser()
+        && existing().isSystem == false
+        && (isManager() || hasPermission('manage_roles'));
+    }
+
+    match /users/{userId} {
+      function isValidUserProfile(data) {
+        return data.keys().hasAll(['uid', 'email', 'displayName', 'roleId', 'division', 'status', 'createdAt', 'updatedAt'])
+          && data.keys().hasOnly(['uid', 'email', 'displayName', 'roleId', 'division', 'status', 'createdAt', 'updatedAt'])
+          && data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 && data.uid.matches('^[a-zA-Z0-9_\\-]+$')
+          && data.email is string && data.email.size() >= 5 && data.email.size() <= 120
+          && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+          && data.roleId is string && data.roleId.size() >= 2 && data.roleId.size() <= 64 && data.roleId.matches('^[a-z0-9_\\-]+$')
+          && data.division is string && data.division.size() >= 2 && data.division.size() <= 60
+          && data.status is string && data.status in ['active', 'pending', 'suspended']
+          && data.createdAt is timestamp
+          && data.updatedAt is timestamp;
+      }
+
+      function inviteDocPath() {
+        return /databases/$(database)/documents/staffInvites/$(request.auth.token.email.lower().replace('[^a-z0-9]', '_'));
+      }
+
+      allow get: if isValidId(userId) && (isManager() || (isVerifiedUser() && request.auth.uid == userId));
+      allow list: if isManager();
+      allow create: if isValidId(userId)
+        && isVerifiedUser()
+        && isValidUserProfile(incoming())
+        && incoming().uid == userId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          isManager() ||
+          (
+            request.auth.uid == userId &&
+            incoming().email.lower() == request.auth.token.email.lower() &&
+            (
+              (isBootstrappedManager() && incoming().roleId == 'manajer' && incoming().status == 'active') ||
+              (
+                exists(inviteDocPath()) &&
+                incoming().roleId == get(inviteDocPath()).data.roleId &&
+                incoming().division == get(inviteDocPath()).data.division &&
+                incoming().status == 'active'
+              )
+            )
+          )
+        );
+      allow update: if isValidId(userId)
+        && isVerifiedUser()
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isManager() && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'roleId', 'division', 'status', 'updatedAt'])) ||
+          (hasPermission('manage_users') && incoming().roleId != 'manajer' && existing().roleId != 'manajer' && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'roleId', 'division', 'status', 'updatedAt'])) ||
+          (request.auth.uid == userId && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt']))
+        );
+      allow delete: if isValidId(userId) && isManager() && request.auth.uid != userId;
+    }
+
+    match /staffInvites/{inviteId} {
+      function isValidStaffInvite(data) {
+        return data.keys().hasAll(['email', 'displayName', 'roleId', 'division', 'createdBy', 'createdAt'])
+          && data.keys().hasOnly(['email', 'displayName', 'roleId', 'division', 'createdBy', 'createdAt'])
+          && data.email is string && data.email.size() >= 5 && data.email.size() <= 120
+          && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+          && data.roleId is string && data.roleId.size() >= 2 && data.roleId.size() <= 64 && data.roleId.matches('^[a-z0-9_\\-]+$')
+          && data.division is string && data.division.size() >= 2 && data.division.size() <= 60
+          && data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128
+          && data.createdAt is timestamp;
+      }
+
+      allow get: if isValidId(inviteId) && (
+        isManager() ||
+        (
+          isVerifiedUser() && (
+            (resource != null && resource.data.email.lower() == request.auth.token.email.lower()) ||
+            (resource == null && inviteId == request.auth.token.email.lower().replace('[^a-z0-9]', '_'))
+          )
+        )
+      );
+      allow list: if isManager();
+      allow create: if isValidId(inviteId)
+        && isVerifiedUser()
+        && isValidStaffInvite(incoming())
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && (isManager() || hasPermission('manage_users'));
+      allow update: if false;
+      allow delete: if isValidId(inviteId) && isVerifiedUser() && (isManager() || hasPermission('manage_users') || resource.data.email.lower() == request.auth.token.email.lower());
+    }
+
+    match /sponsors/{sponsorId} {
+      function isValidSponsor(data) {
+        return data.keys().hasAll(['sponsorCode', 'fullName', 'phone', 'email', 'category', 'bankInfo', 'commissionRate', 'status', 'notes', 'createdBy', 'createdAt', 'updatedAt'])
+          && data.keys().hasOnly(['sponsorCode', 'fullName', 'phone', 'email', 'category', 'bankInfo', 'commissionRate', 'status', 'notes', 'createdBy', 'createdAt', 'updatedAt'])
+          && data.sponsorCode is string && data.sponsorCode.size() >= 5 && data.sponsorCode.size() <= 24 && data.sponsorCode.matches('^SPN-[0-9]{3,6}$')
+          && data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 120
+          && data.phone is string && data.phone.size() >= 8 && data.phone.size() <= 24
+          && data.email is string && data.email.size() <= 120
+          && data.category is string && data.category.size() >= 2 && data.category.size() <= 40 && data.category in ['Perorangan', 'Alumni', 'Mitra Daerah', 'Internal Staf']
+          && data.bankInfo is string && data.bankInfo.size() <= 120
+          && data.commissionRate is number && data.commissionRate >= 0 && data.commissionRate <= 100000000
+          && data.status is string && data.status in ['aktif', 'nonaktif']
+          && data.notes is string && data.notes.size() <= 300
+          && data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128
+          && data.createdAt is timestamp
+          && data.updatedAt is timestamp;
+      }
+
+      allow get: if isValidId(sponsorId) && (
+        isManager() || hasPermission('manage_sponsors') || hasPermission('manage_candidates') || hasPermission('manage_marketing') || hasPermission('manage_finance')
+      );
+      allow list: if isManager() || hasPermission('manage_sponsors') || hasPermission('manage_candidates') || hasPermission('manage_marketing') || hasPermission('manage_finance');
+      allow create: if isValidId(sponsorId)
+        && isVerifiedUser()
+        && isValidSponsor(incoming())
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (isManager() || hasPermission('manage_sponsors') || hasPermission('manage_candidates') || hasPermission('manage_marketing'));
+      allow update: if isValidId(sponsorId)
+        && isVerifiedUser()
+        && isValidSponsor(incoming())
+        && incoming().sponsorCode == existing().sponsorCode
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (isManager() || hasPermission('manage_sponsors') || hasPermission('manage_candidates') || hasPermission('manage_marketing'))
+        && incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'phone', 'email', 'category', 'bankInfo', 'commissionRate', 'status', 'notes', 'updatedAt']);
+      allow delete: if isValidId(sponsorId) && isManager();
+    }
+
+    match /candidates/{candidateId} {
+      function isValidCandidate(data) {
+        return data.keys().hasAll([
+            'registrationNo', 'fullName', 'nik', 'phone', 'email', 'targetCountry',
+            'jobSector', 'marketingSource', 'sponsorId', 'sponsorCode', 'sponsorName',
+            'documentsCount', 'stage', 'hrScore', 'medicalStatus',
+            'passportNo', 'departureDate', 'packageFee', 'paidAmount', 'notes',
+            'createdBy', 'createdAt', 'updatedAt'
+          ])
+          && data.keys().hasOnly([
+            'registrationNo', 'fullName', 'nik', 'phone', 'email', 'targetCountry',
+            'jobSector', 'marketingSource', 'sponsorId', 'sponsorCode', 'sponsorName',
+            'documentsCount', 'membershipStatus', 'adminMcuChecked', 'adminDocsValidated',
+            'adminVerificationStatus', 'adminVerificationNotes', 'adminVerifiedBy', 'adminVerifiedAt',
+            'stage', 'hrScore', 'medicalStatus',
+            'passportNo', 'departureDate', 'packageFee', 'paidAmount', 'notes',
+            'createdBy', 'createdAt', 'updatedAt'
+          ])
+          && data.registrationNo is string && data.registrationNo.size() >= 6 && data.registrationNo.size() <= 24 && data.registrationNo.matches('^LPK-[0-9]{4}-[0-9]{3,6}$')
+          && data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 120
+          && data.nik is string && data.nik.size() == 16 && data.nik.matches('^[0-9]{16}$')
+          && data.phone is string && data.phone.size() >= 8 && data.phone.size() <= 24
+          && data.email is string && data.email.size() <= 120
+          && data.targetCountry is string && data.targetCountry.size() >= 2 && data.targetCountry.size() <= 40
+          && data.targetCountry in ['Jepang', 'Korea Selatan', 'Taiwan', 'Singapura', 'Jerman', 'Australia', 'Lainnya']
+          && data.jobSector is string && data.jobSector.size() >= 2 && data.jobSector.size() <= 80
+          && data.marketingSource is string && data.marketingSource.size() >= 2 && data.marketingSource.size() <= 60
+          && data.sponsorId is string && isValidId(data.sponsorId)
+          && data.sponsorCode is string && data.sponsorCode.size() >= 2 && data.sponsorCode.size() <= 24
+          && data.sponsorName is string && data.sponsorName.size() >= 2 && data.sponsorName.size() <= 120
+          && data.documentsCount is number && data.documentsCount >= 0 && data.documentsCount <= 50
+          && (!('membershipStatus' in data) || (data.membershipStatus is string && data.membershipStatus in ['aktif', 'md', 'nonaktif', 'cuti', 'selesai']))
+          && (!('adminMcuChecked' in data) || data.adminMcuChecked is bool)
+          && (!('adminDocsValidated' in data) || data.adminDocsValidated is bool)
+          && (!('adminVerificationStatus' in data) || (data.adminVerificationStatus is string && data.adminVerificationStatus in ['menunggu', 'lolos', 'ditolak']))
+          && (!('adminVerificationNotes' in data) || (data.adminVerificationNotes is string && data.adminVerificationNotes.size() <= 300))
+          && (!('adminVerifiedBy' in data) || (data.adminVerifiedBy is string && data.adminVerifiedBy.size() <= 100))
+          && (!('adminVerifiedAt' in data) || (data.adminVerifiedAt is string && data.adminVerifiedAt.size() <= 30))
+          && data.stage is string && data.stage.size() >= 2 && data.stage.size() <= 30
+          && data.stage in ['terdaftar', 'verifikasi_admin', 'seleksi_hr', 'pelatihan', 'proses_visa', 'berangkat', 'batal']
+          && data.hrScore is number && data.hrScore >= 0 && data.hrScore <= 100
+          && data.medicalStatus is string && data.medicalStatus.size() >= 2 && data.medicalStatus.size() <= 30
+          && data.medicalStatus in ['belum', 'fit', 'perlu_tindak_lanjut']
+          && data.passportNo is string && data.passportNo.size() <= 30
+          && data.departureDate is string && data.departureDate.size() <= 20
+          && data.packageFee is number && data.packageFee >= 0 && data.packageFee <= 1000000000
+          && data.paidAmount is number && data.paidAmount >= 0 && data.paidAmount <= 1000000000
+          && data.notes is string && data.notes.size() <= 500
+          && data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128
+          && data.createdAt is timestamp
+          && data.updatedAt is timestamp;
+      }
+
+      allow get: if isValidId(candidateId) && (
+        isManager() || hasPermission('manage_candidates') || hasPermission('manage_sponsors') || hasPermission('manage_hr') || hasPermission('manage_operations') || hasPermission('manage_marketing') || hasPermission('manage_invoices')
+      );
+      allow list: if isManager() || hasPermission('manage_candidates') || hasPermission('manage_sponsors') || hasPermission('manage_hr') || hasPermission('manage_operations') || hasPermission('manage_marketing') || hasPermission('manage_invoices');
+      allow create: if isValidId(candidateId)
+        && isVerifiedUser()
+        && isValidCandidate(incoming())
+        && incoming().keys().hasAll([
+          'membershipStatus', 'adminMcuChecked', 'adminDocsValidated',
+          'adminVerificationStatus', 'adminVerificationNotes', 'adminVerifiedBy', 'adminVerifiedAt'
+        ])
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && existsAfter(/databases/$(database)/documents/sponsors/$(incoming().sponsorId))
+        && (isManager() || hasPermission('manage_candidates'));
+      allow update: if isValidId(candidateId)
+        && isVerifiedUser()
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (
+            !('sponsorId' in existing()) &&
+            existing().stage != 'batal' &&
+            (hasPermission('manage_invoices') || hasPermission('manage_finance')) &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['paidAmount', 'updatedAt']) &&
+            incoming().paidAmount is number && incoming().paidAmount >= 0 && incoming().paidAmount <= 1000000000
+          ) ||
+          (
+            isValidCandidate(incoming()) &&
+            existsAfter(/databases/$(database)/documents/sponsors/$(incoming().sponsorId)) &&
+            (
+              isManager() ||
+              (existing().stage != 'batal' && (hasPermission('manage_invoices') || hasPermission('manage_finance')) && incoming().diff(existing()).affectedKeys().hasOnly(['paidAmount', 'updatedAt'])) ||
+              (existing().stage != 'batal' && (hasPermission('manage_candidates') || hasPermission('manage_hr') || hasPermission('manage_operations')) && incoming().diff(existing()).affectedKeys().hasOnly(['documentsCount', 'updatedAt'])) ||
+              (hasPermission('manage_candidates') && incoming().diff(existing()).affectedKeys().hasOnly(['membershipStatus', 'notes', 'updatedAt'])) ||
+              (
+                !(existing().stage in ['berangkat', 'batal']) && (
+                  (hasPermission('manage_candidates') && incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'nik', 'phone', 'email', 'targetCountry', 'jobSector', 'marketingSource', 'sponsorId', 'sponsorCode', 'sponsorName', 'documentsCount', 'membershipStatus', 'adminMcuChecked', 'adminDocsValidated', 'adminVerificationStatus', 'adminVerificationNotes', 'adminVerifiedBy', 'adminVerifiedAt', 'medicalStatus', 'stage', 'packageFee', 'notes', 'updatedAt'])) ||
+                  (hasPermission('manage_hr') && incoming().diff(existing()).affectedKeys().hasOnly(['stage', 'hrScore', 'medicalStatus', 'documentsCount', 'notes', 'updatedAt'])) ||
+                  (hasPermission('manage_operations') && incoming().diff(existing()).affectedKeys().hasOnly(['stage', 'passportNo', 'departureDate', 'documentsCount', 'notes', 'updatedAt']))
+                )
+              )
+            )
+          )
+        );
+      allow delete: if isValidId(candidateId) && isManager();
+
+      match /documents/{docId} {
+        function isValidCandidateDocument(data) {
+          return data.keys().hasAll(['docType', 'fileName', 'mimeType', 'dataUrl', 'fileSizeBytes', 'verified', 'uploadedBy', 'createdAt'])
+            && data.keys().hasOnly(['docType', 'fileName', 'mimeType', 'dataUrl', 'fileSizeBytes', 'verified', 'uploadedBy', 'createdAt'])
+            && data.docType is string && data.docType in ['KTP', 'KK', 'Ijazah', 'Akta Kelahiran', 'Paspor', 'SKCK', 'Foto', 'Lainnya']
+            && data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 120
+            && data.mimeType is string && data.mimeType.size() >= 3 && data.mimeType.size() <= 60
+            && data.dataUrl is string && data.dataUrl.size() >= 10 && data.dataUrl.size() <= 450000
+            && data.fileSizeBytes is number && data.fileSizeBytes >= 1 && data.fileSizeBytes <= 450000
+            && data.verified is bool
+            && data.uploadedBy is string && data.uploadedBy.size() >= 1 && data.uploadedBy.size() <= 128
+            && data.createdAt is timestamp;
+        }
+
+        allow get: if isValidId(candidateId) && isValidId(docId) && exists(/databases/$(database)/documents/candidates/$(candidateId)) && (
+          isManager() || hasPermission('manage_candidates') || hasPermission('manage_hr') || hasPermission('manage_operations')
+        );
+        allow list: if isValidId(candidateId) && exists(/databases/$(database)/documents/candidates/$(candidateId)) && (
+          isManager() || hasPermission('manage_candidates') || hasPermission('manage_hr') || hasPermission('manage_operations')
+        );
+        allow create: if isValidId(candidateId)
+          && isValidId(docId)
+          && isVerifiedUser()
+          && isValidCandidateDocument(incoming())
+          && incoming().uploadedBy == request.auth.uid
+          && incoming().createdAt == request.time
+          && existsAfter(/databases/$(database)/documents/candidates/$(candidateId))
+          && (isManager() || hasPermission('manage_candidates') || hasPermission('manage_hr') || hasPermission('manage_operations'));
+        allow update: if isValidId(candidateId)
+          && isValidId(docId)
+          && isVerifiedUser()
+          && isValidCandidateDocument(incoming())
+          && incoming().uploadedBy == existing().uploadedBy
+          && incoming().createdAt == existing().createdAt
+          && exists(/databases/$(database)/documents/candidates/$(candidateId))
+          && incoming().diff(existing()).affectedKeys().hasOnly(['verified'])
+          && (isManager() || hasPermission('manage_candidates') || hasPermission('manage_hr'));
+        allow delete: if isValidId(candidateId)
+          && isValidId(docId)
+          && isVerifiedUser()
+          && exists(/databases/$(database)/documents/candidates/$(candidateId))
+          && (isManager() || hasPermission('manage_candidates'));
+      }
+    }
+
+    match /invoices/{invoiceId} {
+      function isValidInvoice(data) {
+        return data.keys().hasAll([
+            'invoiceNo', 'candidateId', 'candidateName', 'targetCountry', 'title',
+            'amount', 'paidAmount', 'status', 'dueDate', 'paymentMethod', 'paidAt',
+            'createdBy', 'createdAt', 'updatedAt'
+          ])
+          && data.keys().hasOnly([
+            'invoiceNo', 'candidateId', 'candidateName', 'targetCountry', 'title',
+            'amount', 'paidAmount', 'status', 'dueDate', 'paymentMethod', 'paidAt',
+            'createdBy', 'createdAt', 'updatedAt'
+          ])
+          && data.invoiceNo is string && data.invoiceNo.size() >= 6 && data.invoiceNo.size() <= 24 && data.invoiceNo.matches('^INV-[0-9]{4}-[0-9]{3,6}$')
+          && data.candidateId is string && isValidId(data.candidateId)
+          && data.candidateName is string && data.candidateName.size() >= 2 && data.candidateName.size() <= 120
+          && data.targetCountry is string && data.targetCountry.size() >= 2 && data.targetCountry.size() <= 40
+          && data.title is string && data.title.size() >= 3 && data.title.size() <= 140
+          && data.amount is number && data.amount > 0 && data.amount <= 1000000000
+          && data.paidAmount is number && data.paidAmount >= 0 && data.paidAmount <= data.amount
+          && data.status is string && data.status.size() >= 2 && data.status.size() <= 20
+          && data.status in ['belum_lunas', 'sebagian', 'lunas', 'batal']
+          && data.dueDate is string && data.dueDate.size() >= 8 && data.dueDate.size() <= 20
+          && data.paymentMethod is string && data.paymentMethod.size() >= 2 && data.paymentMethod.size() <= 40
+          && data.paidAt is string && data.paidAt.size() <= 30
+          && data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128
+          && data.createdAt is timestamp
+          && data.updatedAt is timestamp;
+      }
+
+      allow get: if isValidId(invoiceId) && (isManager() || hasPermission('manage_finance') || hasPermission('manage_invoices'));
+      allow list: if isManager() || hasPermission('manage_finance') || hasPermission('manage_invoices');
+      allow create: if isValidId(invoiceId)
+        && isVerifiedUser()
+        && isValidInvoice(incoming())
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && existsAfter(/databases/$(database)/documents/candidates/$(incoming().candidateId))
+        && (isManager() || hasPermission('manage_invoices') || hasPermission('manage_finance'));
+      allow update: if isValidId(invoiceId)
+        && isVerifiedUser()
+        && isValidInvoice(incoming())
+        && incoming().invoiceNo == existing().invoiceNo
+        && incoming().candidateId == existing().candidateId
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isManager() ||
+          (
+            !(existing().status in ['lunas', 'batal']) &&
+            (hasPermission('manage_invoices') || hasPermission('manage_finance')) &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['paidAmount', 'status', 'paymentMethod', 'paidAt', 'dueDate', 'title', 'amount', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(invoiceId) && isManager();
+    }
+
+    match /transactions/{transactionId} {
+      function isValidTransaction(data) {
+        return data.keys().hasAll(['type', 'category', 'description', 'amount', 'date', 'referenceId', 'division', 'createdBy', 'createdAt', 'updatedAt'])
+          && data.keys().hasOnly(['type', 'category', 'description', 'amount', 'date', 'referenceId', 'division', 'createdBy', 'createdAt', 'updatedAt'])
+          && data.type is string && data.type.size() >= 2 && data.type.size() <= 20 && data.type in ['pemasukan', 'pengeluaran']
+          && data.category is string && data.category.size() >= 2 && data.category.size() <= 60
+          && data.description is string && data.description.size() >= 2 && data.description.size() <= 200
+          && data.amount is number && data.amount > 0 && data.amount <= 5000000000
+          && data.date is string && data.date.size() >= 8 && data.date.size() <= 20
+          && data.referenceId is string && data.referenceId.size() <= 128
+          && data.division is string && data.division.size() >= 2 && data.division.size() <= 60
+          && data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128
+          && data.createdAt is timestamp
+          && data.updatedAt is timestamp;
+      }
+
+      allow get: if isValidId(transactionId) && (isManager() || hasPermission('manage_finance'));
+      allow list: if isManager() || hasPermission('manage_finance');
+      allow create: if isValidId(transactionId)
+        && isVerifiedUser()
+        && isValidTransaction(incoming())
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (isManager() || hasPermission('manage_finance') || hasPermission('manage_invoices'));
+      allow update: if isValidId(transactionId)
+        && isVerifiedUser()
+        && isValidTransaction(incoming())
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isManager()
+        && incoming().diff(existing()).affectedKeys().hasOnly(['type', 'category', 'description', 'amount', 'date', 'referenceId', 'division', 'updatedAt']);
+      allow delete: if isValidId(transactionId) && isManager();
+    }
+
+    match /cashflowCategories/{categoryId} {
+      function isValidCashflowCategory(data) {
+        return data.keys().hasAll(['name', 'type', 'createdBy', 'createdAt'])
+          && data.keys().hasOnly(['name', 'type', 'createdBy', 'createdAt'])
+          && data.name is string && data.name.size() >= 2 && data.name.size() <= 60
+          && data.type is string && data.type in ['pemasukan', 'pengeluaran']
+          && data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128
+          && data.createdAt is timestamp;
+      }
+
+      allow get: if isValidId(categoryId) && (isManager() || hasPermission('manage_finance') || hasPermission('manage_invoices'));
+      allow list: if isManager() || hasPermission('manage_finance') || hasPermission('manage_invoices');
+      allow create: if isValidId(categoryId)
+        && isVerifiedUser()
+        && isValidCashflowCategory(incoming())
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && (isManager() || hasPermission('manage_finance') || hasPermission('manage_invoices'));
+      allow update: if false;
+      allow delete: if isValidId(categoryId) && isVerifiedUser() && (isManager() || hasPermission('manage_finance'));
+    }
+
+    match /campaigns/{campaignId} {
+      function isValidCampaign(data) {
+        return data.keys().hasAll(['title', 'channel', 'targetCountry', 'budget', 'leadsCount', 'convertedCount', 'status', 'createdBy', 'createdAt', 'updatedAt'])
+          && data.keys().hasOnly(['title', 'channel', 'targetCountry', 'budget', 'leadsCount', 'convertedCount', 'status', 'createdBy', 'createdAt', 'updatedAt'])
+          && data.title is string && data.title.size() >= 2 && data.title.size() <= 120
+          && data.channel is string && data.channel.size() >= 2 && data.channel.size() <= 60
+          && data.targetCountry is string && data.targetCountry.size() >= 2 && data.targetCountry.size() <= 40
+          && data.budget is number && data.budget >= 0 && data.budget <= 5000000000
+          && data.leadsCount is number && data.leadsCount >= 0 && data.leadsCount <= 1000000
+          && data.convertedCount is number && data.convertedCount >= 0 && data.convertedCount <= 1000000
+          && data.status is string && data.status.size() >= 2 && data.status.size() <= 20 && data.status in ['aktif', 'selesai', 'draft']
+          && data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128
+          && data.createdAt is timestamp
+          && data.updatedAt is timestamp;
+      }
+
+      allow get: if isValidId(campaignId) && (isManager() || hasPermission('manage_marketing'));
+      allow list: if isManager() || hasPermission('manage_marketing');
+      allow create: if isValidId(campaignId)
+        && isVerifiedUser()
+        && isValidCampaign(incoming())
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (isManager() || hasPermission('manage_marketing'));
+      allow update: if isValidId(campaignId)
+        && isVerifiedUser()
+        && isValidCampaign(incoming())
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (isManager() || hasPermission('manage_marketing'))
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'channel', 'targetCountry', 'budget', 'leadsCount', 'convertedCount', 'status', 'updatedAt']);
+      allow delete: if isValidId(campaignId) && isManager();
+    }
+
+    match /activityLogs/{logId} {
+      function isValidActivityLog(data) {
+        return data.keys().hasAll(['actorUid', 'actorName', 'actorEmail', 'actorRole', 'actorDivision', 'action', 'module', 'targetId', 'details', 'createdAt'])
+          && data.keys().hasOnly(['actorUid', 'actorName', 'actorEmail', 'actorRole', 'actorDivision', 'action', 'module', 'targetId', 'details', 'createdAt'])
+          && data.actorUid is string && data.actorUid.size() >= 1 && data.actorUid.size() <= 128
+          && data.actorName is string && data.actorName.size() >= 1 && data.actorName.size() <= 100
+          && data.actorEmail is string && data.actorEmail.size() >= 3 && data.actorEmail.size() <= 120
+          && data.actorRole is string && data.actorRole.size() >= 2 && data.actorRole.size() <= 60
+          && data.actorDivision is string && data.actorDivision.size() >= 2 && data.actorDivision.size() <= 60
+          && data.action is string && data.action.size() >= 2 && data.action.size() <= 80
+          && data.module is string && data.module.size() >= 2 && data.module.size() <= 40
+          && data.targetId is string && data.targetId.size() <= 128
+          && data.details is string && data.details.size() >= 2 && data.details.size() <= 300
+          && data.createdAt is timestamp;
+      }
+
+      allow get: if isValidId(logId) && (isManager() || hasPermission('view_activity_logs'));
+      allow list: if isManager() || hasPermission('view_activity_logs');
+      allow create: if isValidId(logId)
+        && isVerifiedUser()
+        && isValidActivityLog(incoming())
+        && incoming().actorUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && (isBootstrappedManager() || isActiveStaff());
+      allow update, delete: if false;
+    }
+
+    match /attendances/{attendanceId} {
+      function isValidAttendance(data) {
+        return data.keys().hasAll([
+            'uid', 'userName', 'userEmail', 'roleName', 'division', 'date',
+            'checkInTime', 'selfieDataUrl', 'notes', 'loginSessions',
+            'lastLoginAt', 'deviceInfo', 'createdAt', 'updatedAt'
+          ])
+          && data.keys().hasOnly([
+            'uid', 'userName', 'userEmail', 'roleName', 'division', 'date',
+            'checkInTime', 'selfieDataUrl', 'notes', 'loginSessions',
+            'lastLoginAt', 'deviceInfo', 'createdAt', 'updatedAt'
+          ])
+          && data.uid is string && isValidId(data.uid)
+          && data.userName is string && data.userName.size() >= 1 && data.userName.size() <= 100
+          && data.userEmail is string && data.userEmail.size() >= 3 && data.userEmail.size() <= 120
+          && data.roleName is string && data.roleName.size() >= 2 && data.roleName.size() <= 60
+          && data.division is string && data.division.size() >= 2 && data.division.size() <= 60
+          && data.date is string && data.date.size() == 10 && data.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+          && data.checkInTime is string && data.checkInTime.size() >= 4 && data.checkInTime.size() <= 20
+          && data.selfieDataUrl is string && data.selfieDataUrl.size() >= 20 && data.selfieDataUrl.size() <= 250000 && data.selfieDataUrl.matches('^data:image/.*')
+          && data.notes is string && data.notes.size() <= 200
+          && data.loginSessions is number && data.loginSessions >= 1 && data.loginSessions <= 1000
+          && data.lastLoginAt is string && data.lastLoginAt.size() >= 4 && data.lastLoginAt.size() <= 30
+          && data.deviceInfo is string && data.deviceInfo.size() <= 120
+          && data.createdAt is timestamp
+          && data.updatedAt is timestamp;
+      }
+
+      allow get: if isValidId(attendanceId)
+        && isVerifiedUser()
+        && (
+          isManager() ||
+          hasPermission('manage_hr') ||
+          (
+            isActiveStaff() && (
+              (resource != null && resource.data.uid == request.auth.uid) ||
+              (resource == null && attendanceId.size() == request.auth.uid.size() + 11 && attendanceId[0:request.auth.uid.size() + 1] == request.auth.uid + '_')
+            )
+          )
+        );
+      allow list: if isVerifiedUser()
+        && (
+          isManager() ||
+          hasPermission('manage_hr') ||
+          (isActiveStaff() && resource.data.uid == request.auth.uid)
+        );
+      allow create: if isValidId(attendanceId)
+        && isVerifiedUser()
+        && isValidAttendance(incoming())
+        && incoming().uid == request.auth.uid
+        && attendanceId == incoming().uid + '_' + incoming().date
+        && incoming().loginSessions == 1
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (isBootstrappedManager() || isActiveStaff());
+      allow update: if isValidId(attendanceId)
+        && isVerifiedUser()
+        && isValidAttendance(incoming())
+        && incoming().uid == existing().uid
+        && incoming().date == existing().date
+        && incoming().checkInTime == existing().checkInTime
+        && incoming().selfieDataUrl == existing().selfieDataUrl
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (
+            (isBootstrappedManager() || isActiveStaff()) &&
+            existing().uid == request.auth.uid &&
+            incoming().loginSessions >= existing().loginSessions &&
+            incoming().loginSessions <= existing().loginSessions + 1 &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['loginSessions', 'lastLoginAt', 'deviceInfo', 'updatedAt'])
+          ) ||
+          (
+            isManager() &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['notes', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(attendanceId) && isManager();
+    }
+  }
+}
