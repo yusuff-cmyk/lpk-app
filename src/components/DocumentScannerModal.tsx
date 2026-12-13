@@ -44,6 +44,8 @@ interface DocumentScannerModalProps {
   onAttach: (docItem: PendingScannedDoc) => void;
   defaultDocType?: CandidateDocType;
   initialMode?: ScannerSourceMode;
+  autoAnalyzeKtp?: boolean;
+  onAnalyzeKtp?: (docItem: PendingScannedDoc) => void;
   onDetectedParticipantData?: (data: WebcamDetectedParticipantData) => void;
 }
 
@@ -101,6 +103,8 @@ export const DocumentScannerModal: React.FC<DocumentScannerModalProps> = ({
   onAttach,
   defaultDocType = 'KTP',
   initialMode = 'webcam',
+  autoAnalyzeKtp = false,
+  onAnalyzeKtp,
   onDetectedParticipantData,
 }) => {
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -109,6 +113,9 @@ export const DocumentScannerModal: React.FC<DocumentScannerModalProps> = ({
 
   const [docType, setDocType] = useState<CandidateDocType>(defaultDocType);
   const [mode, setMode] = useState<ScannerSourceMode>(initialMode);
+  const [analyzeKtpAfterAttach, setAnalyzeKtpAfterAttach] = useState<boolean>(
+    autoAnalyzeKtp || defaultDocType === 'KTP'
+  );
 
   // Webcam state
   const [webcamDevices, setWebcamDevices] = useState<VideoInputDeviceOption[]>([]);
@@ -217,6 +224,7 @@ export const DocumentScannerModal: React.FC<DocumentScannerModalProps> = ({
     }
     setDocType(defaultDocType);
     setMode(initialMode);
+    setAnalyzeKtpAfterAttach(autoAnalyzeKtp || defaultDocType === 'KTP');
     setMirrorPreview(defaultDocType === 'Foto');
     setFilterMode(defaultDocType === 'Foto' ? 'original' : 'enhance');
     setRawImageUrl(null);
@@ -226,7 +234,7 @@ export const DocumentScannerModal: React.FC<DocumentScannerModalProps> = ({
     setDetectedBanner(null);
     setScannerStatus(null);
     refreshDevices();
-  }, [isOpen, defaultDocType, initialMode, stopCamera, refreshDevices]);
+  }, [isOpen, defaultDocType, initialMode, autoAnalyzeKtp, stopCamera, refreshDevices]);
 
   // Listen to USB webcam plug/unplug events
   useEffect(() => {
@@ -520,32 +528,36 @@ export const DocumentScannerModal: React.FC<DocumentScannerModalProps> = ({
 
   const handleConfirmAttach = () => {
     if (!processedDataUrl || processedBytes > FIELD_LIMITS.DOC_MAX_BYTES) return;
-    onAttach({
+    const docItem: PendingScannedDoc = {
       tempId: `doc_${Date.now()}_${Math.floor(Math.random() * 1000)}`,
       docType,
       fileName: fileName || `${docType}_${Date.now()}.jpg`,
       mimeType: processedMime,
       dataUrl: processedDataUrl,
       fileSizeBytes: processedBytes,
-    });
+    };
+    onAttach(docItem);
+    if (docType === 'KTP' && analyzeKtpAfterAttach && onAnalyzeKtp) {
+      onAnalyzeKtp(docItem);
+    }
     onClose();
   };
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/75 p-4 overflow-y-auto">
-      <div className="w-full max-w-2xl rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-2xl my-6">
+    <div className="fixed inset-0 z-[60] flex items-start sm:items-center justify-center bg-graphite-950/75 p-4 overflow-y-auto">
+      <div className="w-full max-w-2xl rounded-xl border border-graphite-200 dark:border-graphite-800 bg-white dark:bg-graphite-900 p-5 my-auto max-h-[calc(100dvh-2rem)] overflow-y-auto">
         {/* Header */}
-        <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
+        <div className="flex items-center justify-between pb-3 border-b border-graphite-200 dark:border-graphite-800">
           <div className="flex items-center gap-2">
-            <ScanLine className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-            <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+            <ScanLine className="w-4 h-4 text-petrol-700 dark:text-petrol-400" />
+            <h3 className="text-sm font-semibold text-graphite-900 dark:text-graphite-100">
               Pemindai Dokumen, Printer/Scanner & Webcam Peserta
             </h3>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
+            className="p-1 text-graphite-400 hover:text-graphite-700 dark:hover:text-graphite-200"
           >
             <X className="w-4 h-4" />
           </button>
@@ -554,7 +566,7 @@ export const DocumentScannerModal: React.FC<DocumentScannerModalProps> = ({
         {/* Document Type & Source Switcher */}
         <div className="mt-4 grid grid-cols-1 sm:grid-cols-12 gap-3 text-xs">
           <div className="sm:col-span-4">
-            <label className="block font-medium text-slate-700 dark:text-slate-300 mb-1">
+            <label className="block font-medium text-graphite-700 dark:text-graphite-300 mb-1">
               Jenis Dokumen / Foto *
             </label>
             <select
@@ -567,7 +579,7 @@ export const DocumentScannerModal: React.FC<DocumentScannerModalProps> = ({
                   setMirrorPreview(true);
                 }
               }}
-              className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-slate-900 dark:text-slate-100"
+              className="w-full rounded-lg border border-graphite-200 dark:border-graphite-700 bg-graphite-50 dark:bg-graphite-800 px-3 py-2 text-graphite-900 dark:text-graphite-100"
             >
               {CANDIDATE_DOC_TYPES.map((t) => (
                 <option key={t} value={t}>
@@ -578,10 +590,10 @@ export const DocumentScannerModal: React.FC<DocumentScannerModalProps> = ({
           </div>
 
           <div className="sm:col-span-8">
-            <label className="block font-medium text-slate-700 dark:text-slate-300 mb-1">
+            <label className="block font-medium text-graphite-700 dark:text-graphite-300 mb-1">
               Sumber Perangkat Input
             </label>
-            <div className="grid grid-cols-3 gap-1 p-1 rounded-lg bg-slate-100 dark:bg-slate-800">
+            <div className="grid grid-cols-3 gap-1 p-1 rounded-lg bg-graphite-100 dark:bg-graphite-800">
               <button
                 type="button"
                 onClick={() => {
@@ -592,8 +604,8 @@ export const DocumentScannerModal: React.FC<DocumentScannerModalProps> = ({
                 }}
                 className={`inline-flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-md font-medium transition-colors whitespace-nowrap ${
                   mode === 'webcam'
-                    ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-sm'
-                    : 'text-slate-600 dark:text-slate-400'
+                    ? 'bg-white dark:bg-graphite-900 text-graphite-900 dark:text-graphite-100 shadow-xs'
+                    : 'text-graphite-600 dark:text-graphite-400'
                 }`}
               >
                 <Camera className="w-3.5 h-3.5" />
@@ -610,8 +622,8 @@ export const DocumentScannerModal: React.FC<DocumentScannerModalProps> = ({
                 }}
                 className={`inline-flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-md font-medium transition-colors whitespace-nowrap ${
                   mode === 'printer'
-                    ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-sm'
-                    : 'text-slate-600 dark:text-slate-400'
+                    ? 'bg-white dark:bg-graphite-900 text-graphite-900 dark:text-graphite-100 shadow-xs'
+                    : 'text-graphite-600 dark:text-graphite-400'
                 }`}
               >
                 <Printer className="w-3.5 h-3.5" />
@@ -628,8 +640,8 @@ export const DocumentScannerModal: React.FC<DocumentScannerModalProps> = ({
                 }}
                 className={`inline-flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-md font-medium transition-colors whitespace-nowrap ${
                   mode === 'upload'
-                    ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-sm'
-                    : 'text-slate-600 dark:text-slate-400'
+                    ? 'bg-white dark:bg-graphite-900 text-graphite-900 dark:text-graphite-100 shadow-xs'
+                    : 'text-graphite-600 dark:text-graphite-400'
                 }`}
               >
                 <Upload className="w-3.5 h-3.5" />
@@ -661,7 +673,7 @@ export const DocumentScannerModal: React.FC<DocumentScannerModalProps> = ({
                   <select
                     value={selectedDeviceId}
                     onChange={(e) => setSelectedDeviceId(e.target.value)}
-                    className="flex-1 min-w-[180px] rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-1.5 text-slate-900 dark:text-slate-100"
+                    className="flex-1 min-w-[180px] rounded-lg border border-graphite-200 dark:border-graphite-700 bg-graphite-50 dark:bg-graphite-800 px-3 py-1.5 text-graphite-900 dark:text-graphite-100"
                   >
                     {webcamDevices.length === 0 ? (
                       <option value="">Kamera / Webcam Default</option>
@@ -676,7 +688,7 @@ export const DocumentScannerModal: React.FC<DocumentScannerModalProps> = ({
                   <button
                     type="button"
                     onClick={refreshDevices}
-                    className="inline-flex items-center gap-1 rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
+                    className="inline-flex items-center gap-1 rounded-lg border border-graphite-200 dark:border-graphite-700 px-2.5 py-1.5 text-graphite-700 dark:text-graphite-200 hover:bg-graphite-100 dark:hover:bg-graphite-800"
                     title="Deteksi ulang perangkat webcam USB"
                   >
                     <RefreshCw className="w-3.5 h-3.5" />
@@ -687,8 +699,8 @@ export const DocumentScannerModal: React.FC<DocumentScannerModalProps> = ({
                     onClick={() => setMirrorPreview((m) => !m)}
                     className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 font-medium transition-colors ${
                       mirrorPreview
-                        ? 'border-blue-600 bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300'
-                        : 'border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'
+                        ? 'border-petrol-600 bg-petrol-50 dark:bg-petrol-950/40 text-petrol-700 dark:text-petrol-300'
+                        : 'border-graphite-200 dark:border-graphite-700 text-graphite-700 dark:text-graphite-200'
                     }`}
                   >
                     <FlipHorizontal className="w-3.5 h-3.5" />
@@ -701,7 +713,7 @@ export const DocumentScannerModal: React.FC<DocumentScannerModalProps> = ({
                       className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 font-medium transition-colors ${
                         qrScanEnabled
                           ? 'border-emerald-600 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300'
-                          : 'border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'
+                          : 'border-graphite-200 dark:border-graphite-700 text-graphite-700 dark:text-graphite-200'
                       }`}
                     >
                       <QrCode className="w-3.5 h-3.5" />
@@ -715,7 +727,7 @@ export const DocumentScannerModal: React.FC<DocumentScannerModalProps> = ({
                     {cameraError}
                   </div>
                 ) : (
-                  <div className="relative rounded-xl overflow-hidden bg-slate-950 aspect-[16/10] flex items-center justify-center border border-slate-800">
+                  <div className="relative rounded-xl overflow-hidden bg-graphite-950 aspect-[16/10] flex items-center justify-center border border-graphite-800">
                     <video
                       ref={videoRef}
                       playsInline
@@ -725,14 +737,14 @@ export const DocumentScannerModal: React.FC<DocumentScannerModalProps> = ({
                     {docType === 'Foto' ? (
                       <div className="pointer-events-none absolute inset-y-6 w-48 border-2 border-dashed border-emerald-400/80 rounded-full" />
                     ) : (
-                      <div className="pointer-events-none absolute inset-6 border-2 border-dashed border-blue-400/80 rounded-lg" />
+                      <div className="pointer-events-none absolute inset-6 border-2 border-dashed border-petrol-400/80 rounded-lg" />
                     )}
-                    <div className="pointer-events-none absolute top-3 left-3 rounded-md bg-slate-950/80 px-2.5 py-1 text-[11px] font-mono-tabular text-slate-200">
+                    <div className="pointer-events-none absolute top-3 left-3 rounded-md bg-graphite-950/80 px-2.5 py-1 text-[11px] font-mono-tabular text-graphite-200">
                       {cameraActive
                         ? `Webcam Aktif ${cameraResolution ? `(${cameraResolution})` : ''}`
                         : 'Menghubungkan webcam...'}
                     </div>
-                    <div className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 rounded-md bg-slate-950/80 px-3 py-1 text-[11px] text-white whitespace-nowrap">
+                    <div className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 rounded-md bg-graphite-950/80 px-3 py-1 text-[11px] text-white whitespace-nowrap">
                       {qrScanEnabled
                         ? 'Arahkan QR Code / Barcode kartu peserta ke webcam'
                         : docType === 'Foto'
@@ -748,7 +760,7 @@ export const DocumentScannerModal: React.FC<DocumentScannerModalProps> = ({
                     onClick={() =>
                       setFacingMode((prev) => (prev === 'environment' ? 'user' : 'environment'))
                     }
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-graphite-200 dark:border-graphite-700 px-3 py-2 text-xs font-medium text-graphite-700 dark:text-graphite-200 hover:bg-graphite-100 dark:hover:bg-graphite-800"
                   >
                     <RefreshCw className="w-3.5 h-3.5" />
                     Kamera Depan / Belakang
@@ -757,7 +769,7 @@ export const DocumentScannerModal: React.FC<DocumentScannerModalProps> = ({
                     type="button"
                     disabled={!cameraActive}
                     onClick={handleCaptureFrame}
-                    className="inline-flex items-center gap-2 rounded-lg bg-blue-700 hover:bg-blue-800 disabled:opacity-50 px-4 py-2 text-xs font-semibold text-white"
+                    className="inline-flex items-center gap-2 rounded-lg bg-petrol-700 hover:bg-petrol-800 dark:bg-petrol-600 dark:hover:bg-petrol-500 disabled:opacity-50 px-4 py-2 text-xs font-semibold text-white"
                   >
                     <Camera className="w-4 h-4" />
                     {docType === 'Foto' ? 'Ambil Foto Peserta' : 'Ambil Gambar Dokumen'}
@@ -767,13 +779,13 @@ export const DocumentScannerModal: React.FC<DocumentScannerModalProps> = ({
             ) : mode === 'printer' ? (
               <div className="space-y-4 text-xs">
                 {/* Hardware / Network eSCL Scanner Connection */}
-                <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40 p-4 space-y-3">
+                <div className="rounded-xl border border-graphite-200 dark:border-graphite-800 bg-graphite-50 dark:bg-graphite-800/40 p-4 space-y-3">
                   <div className="flex items-center justify-between gap-2">
                     <div>
-                      <div className="font-semibold text-slate-900 dark:text-slate-100">
+                      <div className="font-semibold text-graphite-900 dark:text-graphite-100">
                         Koneksi Printer MFP / Scanner Dokumen (eSCL / AirScan / Local Bridge)
                       </div>
-                      <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                      <p className="text-[11px] text-graphite-500 dark:text-graphite-400">
                         Mendukung printer scanner jaringan (HP, Canon, Epson, Brother) atau bridge TWAIN/WIA lokal
                       </p>
                     </div>
@@ -781,7 +793,7 @@ export const DocumentScannerModal: React.FC<DocumentScannerModalProps> = ({
 
                   <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
                     <div className="sm:col-span-6">
-                      <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-300 mb-1">
+                      <label className="block text-[11px] font-medium text-graphite-600 dark:text-graphite-300 mb-1">
                         Alamat URL Bridge / IP Printer Scanner
                       </label>
                       <input
@@ -789,17 +801,17 @@ export const DocumentScannerModal: React.FC<DocumentScannerModalProps> = ({
                         value={scannerUrl}
                         onChange={(e) => setScannerUrl(e.target.value)}
                         placeholder="http://localhost:8787 atau 192.168.1.50"
-                        className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 font-mono-tabular text-slate-900 dark:text-slate-100"
+                        className="w-full rounded-lg border border-graphite-200 dark:border-graphite-700 bg-white dark:bg-graphite-900 px-3 py-1.5 font-mono-tabular text-graphite-900 dark:text-graphite-100"
                       />
                     </div>
                     <div className="sm:col-span-2">
-                      <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-300 mb-1">
+                      <label className="block text-[11px] font-medium text-graphite-600 dark:text-graphite-300 mb-1">
                         Resolusi
                       </label>
                       <select
                         value={scannerDpi}
                         onChange={(e) => setScannerDpi(Number(e.target.value) as ScannerDpi)}
-                        className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1.5 font-mono-tabular"
+                        className="w-full rounded-lg border border-graphite-200 dark:border-graphite-700 bg-white dark:bg-graphite-900 px-2 py-1.5 font-mono-tabular"
                       >
                         <option value={150}>150 DPI</option>
                         <option value={200}>200 DPI</option>
@@ -807,13 +819,13 @@ export const DocumentScannerModal: React.FC<DocumentScannerModalProps> = ({
                       </select>
                     </div>
                     <div className="sm:col-span-2">
-                      <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-300 mb-1">
+                      <label className="block text-[11px] font-medium text-graphite-600 dark:text-graphite-300 mb-1">
                         Warna
                       </label>
                       <select
                         value={scannerColor}
                         onChange={(e) => setScannerColor(e.target.value as ScannerColorMode)}
-                        className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1.5"
+                        className="w-full rounded-lg border border-graphite-200 dark:border-graphite-700 bg-white dark:bg-graphite-900 px-2 py-1.5"
                       >
                         <option value="RGB24">Warna</option>
                         <option value="Grayscale8">Abu-abu</option>
@@ -821,13 +833,13 @@ export const DocumentScannerModal: React.FC<DocumentScannerModalProps> = ({
                       </select>
                     </div>
                     <div className="sm:col-span-2">
-                      <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-300 mb-1">
+                      <label className="block text-[11px] font-medium text-graphite-600 dark:text-graphite-300 mb-1">
                         Sumber
                       </label>
                       <select
                         value={scannerSource}
                         onChange={(e) => setScannerSource(e.target.value as ScannerInputSource)}
-                        className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1.5"
+                        className="w-full rounded-lg border border-graphite-200 dark:border-graphite-700 bg-white dark:bg-graphite-900 px-2 py-1.5"
                       >
                         <option value="Platen">Flatbed</option>
                         <option value="Feeder">ADF Feeder</option>
@@ -852,7 +864,7 @@ export const DocumentScannerModal: React.FC<DocumentScannerModalProps> = ({
                       type="button"
                       disabled={scannerBusy}
                       onClick={handleTestScanner}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-50"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-graphite-200 dark:border-graphite-700 bg-white dark:bg-graphite-900 px-3 py-1.5 font-medium text-graphite-700 dark:text-graphite-200 hover:bg-graphite-100 dark:hover:bg-graphite-800 disabled:opacity-50"
                     >
                       <Wifi className="w-3.5 h-3.5" />
                       Uji Koneksi Scanner
@@ -861,7 +873,7 @@ export const DocumentScannerModal: React.FC<DocumentScannerModalProps> = ({
                       type="button"
                       disabled={scannerBusy}
                       onClick={handleTriggerPrinterScan}
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-blue-700 hover:bg-blue-800 disabled:opacity-50 px-3.5 py-1.5 font-semibold text-white"
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-petrol-700 hover:bg-petrol-800 dark:bg-petrol-600 dark:hover:bg-petrol-500 disabled:opacity-50 px-3.5 py-1.5 font-semibold text-white"
                     >
                       <Printer className="w-3.5 h-3.5" />
                       {scannerBusy ? 'Memindai...' : 'Mulai Scan dari Printer/Scanner'}
@@ -883,15 +895,15 @@ export const DocumentScannerModal: React.FC<DocumentScannerModalProps> = ({
                   }}
                   className={`flex flex-col items-center justify-center rounded-xl border-2 border-dashed p-6 cursor-pointer transition-colors ${
                     dragActive
-                      ? 'border-blue-600 bg-blue-50/70 dark:bg-blue-950/30'
-                      : 'border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/30 hover:border-blue-500'
+                      ? 'border-petrol-600 bg-petrol-50/70 dark:bg-petrol-950/30'
+                      : 'border-graphite-300 dark:border-graphite-700 bg-graphite-50 dark:bg-graphite-800/30 hover:border-petrol-500'
                   }`}
                 >
-                  <Printer className="w-7 h-7 text-slate-400" />
-                  <span className="mt-2 font-semibold text-slate-800 dark:text-slate-100 text-center">
+                  <Printer className="w-7 h-7 text-graphite-400" />
+                  <span className="mt-2 font-semibold text-graphite-800 dark:text-graphite-100 text-center">
                     Atau Tarik & Lepas Hasil Scan dari Utilitas Printer/Scanner Anda
                   </span>
-                  <span className="mt-1 text-[11px] text-slate-500 dark:text-slate-400 text-center max-w-md">
+                  <span className="mt-1 text-[11px] text-graphite-500 dark:text-graphite-400 text-center max-w-md">
                     Pindai menggunakan Windows Scan, Epson Scan, Canon IJ, HP Smart, atau macOS Image Capture, lalu pilih 1 atau beberapa halaman sekaligus (batch ADF).
                   </span>
                   <input
@@ -904,12 +916,12 @@ export const DocumentScannerModal: React.FC<DocumentScannerModalProps> = ({
                 </label>
               </div>
             ) : (
-              <label className="flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/40 p-8 cursor-pointer hover:border-blue-500 transition-colors">
-                <Upload className="w-8 h-8 text-slate-400" />
-                <span className="mt-2 text-xs font-semibold text-slate-700 dark:text-slate-200">
+              <label className="flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-graphite-300 dark:border-graphite-700 bg-graphite-50 dark:bg-graphite-800/40 p-8 cursor-pointer hover:border-petrol-500 transition-colors">
+                <Upload className="w-8 h-8 text-graphite-400" />
+                <span className="mt-2 text-xs font-semibold text-graphite-700 dark:text-graphite-200">
                   Pilih Foto Dokumen (JPG / PNG) atau PDF (bisa lebih dari 1 file)
                 </span>
-                <span className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+                <span className="mt-1 text-[11px] text-graphite-500 dark:text-graphite-400">
                   Gambar akan dikompresi otomatis agar optimal di Cloud Firestore
                 </span>
                 <input
@@ -923,11 +935,11 @@ export const DocumentScannerModal: React.FC<DocumentScannerModalProps> = ({
             )
           ) : (
             <div className="space-y-3">
-              <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-950 p-3 flex items-center justify-center max-h-72 overflow-hidden">
+              <div className="rounded-xl border border-graphite-200 dark:border-graphite-800 bg-graphite-100 dark:bg-graphite-950 p-3 flex items-center justify-center max-h-72 overflow-hidden">
                 {processedMime === 'application/pdf' ? (
-                  <div className="py-10 text-center text-xs text-slate-700 dark:text-slate-200">
+                  <div className="py-10 text-center text-xs text-graphite-700 dark:text-graphite-200">
                     <div className="font-semibold">Dokumen PDF Siap Dilampirkan</div>
-                    <div className="mt-1 font-mono-tabular text-slate-500">{fileName}</div>
+                    <div className="mt-1 font-mono-tabular text-graphite-500">{fileName}</div>
                   </div>
                 ) : (
                   <img
@@ -940,7 +952,7 @@ export const DocumentScannerModal: React.FC<DocumentScannerModalProps> = ({
 
               {processedMime !== 'application/pdf' && (
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                  <div className="flex items-center gap-1 p-1 rounded-lg bg-slate-100 dark:bg-slate-800">
+                  <div className="flex items-center gap-1 p-1 rounded-lg bg-graphite-100 dark:bg-graphite-800">
                     {(
                       [
                         { id: 'enhance', label: 'Cerahkan' },
@@ -954,8 +966,8 @@ export const DocumentScannerModal: React.FC<DocumentScannerModalProps> = ({
                         onClick={() => setFilterMode(opt.id)}
                         className={`px-2.5 py-1 rounded-md font-medium transition-colors ${
                           filterMode === opt.id
-                            ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-sm'
-                            : 'text-slate-600 dark:text-slate-400'
+                            ? 'bg-white dark:bg-graphite-900 text-graphite-900 dark:text-graphite-100 shadow-xs'
+                            : 'text-graphite-600 dark:text-graphite-400'
                         }`}
                       >
                         {opt.label}
@@ -966,7 +978,7 @@ export const DocumentScannerModal: React.FC<DocumentScannerModalProps> = ({
                   <button
                     type="button"
                     onClick={() => setRotation((r) => (r + 90) % 360)}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-1.5 font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-graphite-200 dark:border-graphite-700 px-3 py-1.5 font-medium text-graphite-700 dark:text-graphite-200 hover:bg-graphite-100 dark:hover:bg-graphite-800"
                   >
                     <RotateCw className="w-3.5 h-3.5" />
                     Putar 90°
@@ -974,15 +986,29 @@ export const DocumentScannerModal: React.FC<DocumentScannerModalProps> = ({
                 </div>
               )}
 
-              <div className="flex items-center justify-between pt-2 border-t border-slate-200 dark:border-slate-800 text-xs">
-                <span className="font-mono-tabular text-slate-500 dark:text-slate-400">
+              {docType === 'KTP' && onAnalyzeKtp && (
+                <label className="flex items-center gap-2.5 rounded-lg border border-petrol-200 dark:border-petrol-900/50 bg-petrol-50/70 dark:bg-petrol-950/30 px-3 py-2 text-xs text-graphite-800 dark:text-graphite-200 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={analyzeKtpAfterAttach}
+                    onChange={(e) => setAnalyzeKtpAfterAttach(e.target.checked)}
+                    className="rounded border-graphite-300 dark:border-graphite-600 accent-petrol-700"
+                  />
+                  <span>
+                    Analisa KTP dengan AI &amp; isi otomatis form identitas peserta (NIK, Nama, &amp; ringkasan KTP)
+                  </span>
+                </label>
+              )}
+
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-graphite-200 dark:border-graphite-800 text-xs">
+                <span className="font-mono-tabular text-graphite-500 dark:text-graphite-400">
                   Ukuran terkompresi: {Math.round(processedBytes / 1024)} KB
                 </span>
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
                     onClick={handleReset}
-                    className="rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-2 font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
+                    className="min-h-[40px] rounded-lg border border-graphite-200 dark:border-graphite-700 px-3 py-2 font-medium text-graphite-700 dark:text-graphite-200 hover:bg-graphite-100 dark:hover:bg-graphite-800"
                   >
                     Ulangi
                   </button>
@@ -990,10 +1016,12 @@ export const DocumentScannerModal: React.FC<DocumentScannerModalProps> = ({
                     type="button"
                     disabled={!!errorMsg}
                     onClick={handleConfirmAttach}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 px-4 py-2 font-semibold text-white"
+                    className="min-h-[40px] inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 px-4 py-2 font-semibold text-white"
                   >
                     <Check className="w-3.5 h-3.5" />
-                    Lampirkan {docType}
+                    {docType === 'KTP' && analyzeKtpAfterAttach && onAnalyzeKtp
+                      ? 'Lampirkan & Analisa KTP'
+                      : `Lampirkan ${docType}`}
                   </button>
                 </div>
               </div>

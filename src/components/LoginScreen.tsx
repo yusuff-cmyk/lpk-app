@@ -13,20 +13,20 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ theme, onToggleTheme }
   const { signInWithGoogle, authError } = useAuth();
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100">
-      <header className="flex items-center justify-between gap-8 px-6 py-4 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+    <div className="min-h-screen flex flex-col bg-graphite-50 dark:bg-graphite-950 text-graphite-900 dark:text-graphite-100">
+      <header className="flex items-center justify-between gap-8 px-6 py-4 border-b border-graphite-200 dark:border-graphite-800 bg-white dark:bg-graphite-900">
         <div className="flex items-center gap-2.5 whitespace-nowrap shrink-0">
-          <div className="w-8 h-8 rounded-lg bg-blue-700 flex items-center justify-center text-white">
+          <div className="w-8 h-8 rounded-lg bg-petrol-700 dark:bg-petrol-600 flex items-center justify-center text-white">
             <Globe2 className="w-4 h-4" />
           </div>
-          <span className="text-base font-bold tracking-tight">LPK NusaGlobal ERP</span>
+          <span className="text-base font-semibold tracking-tight">LPK NusaGlobal ERP</span>
         </div>
         <div className="flex items-center gap-3 shrink-0">
           <PWAInstallButton />
           <button
             type="button"
             onClick={onToggleTheme}
-            className="p-2 rounded-lg border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+            className="p-2 rounded-lg border border-graphite-200 dark:border-graphite-800 hover:bg-graphite-100 dark:hover:bg-graphite-800 transition-colors"
             aria-label="Ubah tema"
           >
             {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
@@ -35,30 +35,30 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ theme, onToggleTheme }
       </header>
 
       <main className="flex-1 flex items-center justify-center p-6">
-        <div className="w-full max-w-4xl grid grid-cols-1 lg:grid-cols-12 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
-          <div className="lg:col-span-7 p-8 sm:p-10 flex flex-col justify-between border-b lg:border-b-0 lg:border-r border-slate-200 dark:border-slate-800">
+        <div className="w-full max-w-4xl grid grid-cols-1 lg:grid-cols-12 rounded-xl border border-graphite-200 dark:border-graphite-800 bg-white dark:bg-graphite-900 overflow-hidden">
+          <div className="lg:col-span-7 p-8 sm:p-10 flex flex-col justify-between border-b lg:border-b-0 lg:border-r border-graphite-200 dark:border-graphite-800">
             <div>
-              <p className="text-xs font-semibold tracking-wide text-blue-700 dark:text-blue-400">
+              <p className="text-xs font-semibold tracking-wide text-petrol-700 dark:text-petrol-400">
                 Portal Internal Perusahaan LPK
               </p>
-              <h1 className="mt-2 text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-100 text-balance">
+              <h1 className="mt-2 text-2xl sm:text-3xl font-bold tracking-tight text-graphite-900 dark:text-graphite-100 text-balance">
                 Sistem Manajemen Pendaftaran, Penyaluran & Keuangan
               </h1>
-              <p className="mt-3 text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+              <p className="mt-3 text-sm text-graphite-600 dark:text-graphite-300 leading-relaxed">
                 Kelola alur rekrutmen tenaga kerja luar negeri lintas divisi dengan hak akses berbasis peran (RBAC), pelaporan keuangan real-time, invoicing peserta, serta audit log aktivitas.
               </p>
             </div>
 
-            <div className="mt-8 grid grid-cols-2 gap-4 pt-6 border-t border-slate-200 dark:border-slate-800 text-xs">
+            <div className="mt-8 grid grid-cols-2 gap-4 pt-6 border-t border-graphite-200 dark:border-graphite-800 text-xs">
               <div>
-                <p className="font-semibold text-slate-900 dark:text-slate-100">6+ Divisi Terintegrasi</p>
-                <p className="mt-1 text-slate-500 dark:text-slate-400">
+                <p className="font-semibold text-graphite-900 dark:text-graphite-100">6+ Divisi Terintegrasi</p>
+                <p className="mt-1 text-graphite-500 dark:text-graphite-400">
                   Manajer, Administrasi, Keuangan, Marketing, HR & Operasional
                 </p>
               </div>
               <div>
-                <p className="font-semibold text-slate-900 dark:text-slate-100">Ekspor & Cloud Sync</p>
-                <p className="mt-1 text-slate-500 dark:text-slate-400">
+                <p className="font-semibold text-graphite-900 dark:text-graphite-100">Ekspor & Cloud Sync</p>
+                <p className="mt-1 text-graphite-500 dark:text-graphite-400">
                   Basis data Firestore real-time dengan ekspor Excel & PDF
                 </p>
               </div>
@@ -67,12 +67,12 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ theme, onToggleTheme }
             <MobileInstallQRCard />
           </div>
 
-          <div className="lg:col-span-5 p-8 sm:p-10 flex flex-col justify-center bg-slate-50/70 dark:bg-slate-900/60">
-            <div className="flex items-center gap-2 text-slate-700 dark:text-slate-200">
-              <ShieldCheck className="w-5 h-5 text-blue-700 dark:text-blue-400" />
+          <div className="lg:col-span-5 p-8 sm:p-10 flex flex-col justify-center bg-graphite-50/70 dark:bg-graphite-800/30">
+            <div className="flex items-center gap-2 text-graphite-700 dark:text-graphite-200">
+              <ShieldCheck className="w-5 h-5 text-petrol-700 dark:text-petrol-400" />
               <h2 className="text-base font-semibold">Masuk Akun Staf</h2>
             </div>
-            <p className="mt-2 text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+            <p className="mt-2 text-xs text-graphite-600 dark:text-graphite-400 leading-relaxed">
               Gunakan akun Google perusahaan Anda yang terdaftar untuk mengakses dashboard sesuai divisi.
             </p>
 
@@ -85,7 +85,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ theme, onToggleTheme }
             <button
               type="button"
               onClick={signInWithGoogle}
-              className="mt-6 w-full inline-flex items-center justify-center gap-3 rounded-lg bg-blue-700 hover:bg-blue-800 px-4 py-2.5 text-sm font-semibold text-white transition-colors"
+              className="mt-6 w-full inline-flex items-center justify-center gap-3 rounded-lg bg-petrol-700 hover:bg-petrol-800 dark:bg-petrol-600 dark:hover:bg-petrol-500 px-4 py-2.5 text-sm font-semibold text-white transition-colors"
             >
               <svg className="w-4 h-4" viewBox="0 0 24 24" aria-hidden="true">
                 <path
@@ -96,7 +96,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ theme, onToggleTheme }
               Masuk dengan Google
             </button>
 
-            <p className="mt-4 text-xs text-slate-500 dark:text-slate-400">
+            <p className="mt-4 text-xs text-graphite-500 dark:text-graphite-400">
               Hanya akun Google yang sudah didaftarkan sebagai staf oleh Manajer yang dapat masuk ke sistem.
             </p>
           </div>

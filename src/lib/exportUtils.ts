@@ -3,9 +3,11 @@ import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import {
   ADMIN_VERIFICATION_LABELS,
+  FINAL_MCU_LABELS,
   INVOICE_STATUS_LABELS,
   MEDICAL_LABELS,
   MEMBERSHIP_STATUS_LABELS,
+  REQUIREMENT_STATUS_LABELS,
   STAGE_LABELS,
   type ActivityLog,
   type Candidate,
@@ -31,6 +33,10 @@ export function exportCandidatesExcel(candidates: Candidate[]) {
     'Cek MCU Admin': c.adminMcuChecked ? 'Sudah Dicek' : 'Belum Dicek',
     'Validasi Dokumen Manual': c.adminDocsValidated ? 'Sudah Divalidasi' : 'Belum Divalidasi',
     'Keputusan Validasi Admin': ADMIN_VERIFICATION_LABELS[c.adminVerificationStatus || 'menunggu'],
+    'Sertifikasi BNSP': REQUIREMENT_STATUS_LABELS[c.bnspStatus || 'belum'],
+    'No. Sertifikat BNSP': c.bnspCertificateNo || '-',
+    'Psiko Test': REQUIREMENT_STATUS_LABELS[c.psychoTestStatus || 'belum'],
+    'Skor Psiko Test': c.psychoTestScore ?? 0,
     'Diverifikasi Oleh': c.adminVerifiedBy || '-',
     'Catatan Validasi Admin': c.adminVerificationNotes || '-',
     'Negara Tujuan': c.targetCountry,
@@ -38,7 +44,10 @@ export function exportCandidatesExcel(candidates: Candidate[]) {
     'Sumber Marketing': c.marketingSource,
     'Tahap Proses': STAGE_LABELS[c.stage],
     'Skor HR': c.hrScore,
-    'Status MCU': MEDICAL_LABELS[c.medicalStatus],
+    'MCU Awal': MEDICAL_LABELS[c.medicalStatus],
+    'MCU Lengkap (Tahap Akhir)': FINAL_MCU_LABELS[c.finalMcuStatus || 'belum'],
+    'Tgl MCU Lengkap': c.finalMcuDate || '-',
+    'Klinik / RS MCU Lengkap': c.finalMcuClinic || '-',
     'No. Paspor': c.passportNo || '-',
     'Tgl Berangkat': c.departureDate || '-',
     'Biaya Paket (IDR)': c.packageFee,
@@ -62,10 +71,10 @@ export function exportCandidatesPDF(candidates: Candidate[]) {
 
   autoTable(doc, {
     startY: 26,
-    styles: { fontSize: 7.5, cellPadding: 1.8 },
+    styles: { fontSize: 6.8, cellPadding: 1.6 },
     headStyles: { fillColor: [29, 78, 216] },
     head: [[
-      'No. Reg', 'Kepesertaan', 'Nama Lengkap', 'Sponsor', 'Negara', 'Tahap', 'Validasi Admin', 'MCU', 'Biaya Paket', 'Terbayar',
+      'No. Reg', 'Kepesertaan', 'Nama Lengkap', 'Sponsor', 'Negara', 'Tahap', 'Validasi Admin', 'BNSP & Psiko', 'MCU Awal', 'MCU Lengkap', 'Biaya Paket', 'Terbayar',
     ]],
     body: candidates.map((c) => [
       c.registrationNo,
@@ -75,7 +84,9 @@ export function exportCandidatesPDF(candidates: Candidate[]) {
       c.targetCountry,
       STAGE_LABELS[c.stage],
       ADMIN_VERIFICATION_LABELS[c.adminVerificationStatus || 'menunggu'],
+      `BNSP: ${REQUIREMENT_STATUS_LABELS[c.bnspStatus || 'belum']} | Psiko: ${REQUIREMENT_STATUS_LABELS[c.psychoTestStatus || 'belum']} (${c.psychoTestScore ?? 0})`,
       MEDICAL_LABELS[c.medicalStatus],
+      FINAL_MCU_LABELS[c.finalMcuStatus || 'belum'],
       formatIDR(c.packageFee),
       formatIDR(c.paidAmount),
     ]),
@@ -135,6 +146,11 @@ export function exportFinanceExcel(invoices: Invoice[], transactions: FinancialT
       Tanggal: t.date,
       Jenis: t.type === 'pemasukan' ? 'Pemasukan' : 'Pengeluaran',
       Kategori: t.category,
+      'Sub-Kategori': t.subCategory || '-',
+      'Karyawan / Staf Terkait':
+        t.recipientStaffNames && t.recipientStaffNames.length > 0
+          ? t.recipientStaffNames.join(', ')
+          : '-',
       Divisi: t.division,
       Keterangan: t.description,
       'Nominal (IDR)': t.amount,
@@ -212,8 +228,10 @@ export function exportFinancePDF(invoices: Invoice[], transactions: FinancialTra
     body: transactions.slice(0, 40).map((t) => [
       t.date,
       t.type === 'pemasukan' ? 'Masuk' : 'Keluar',
-      t.category,
-      t.description,
+      t.subCategory ? `${t.category} (${t.subCategory})` : t.category,
+      t.recipientStaffNames && t.recipientStaffNames.length > 0
+        ? `${t.description} [Staf: ${t.recipientStaffNames.join(', ')}]`
+        : t.description,
       formatIDR(t.amount),
     ]),
   });

@@ -5,7 +5,14 @@ import firebaseConfig from '../../firebase-applet-config.json';
 
 const app = initializeApp(firebaseConfig);
 
-export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
+const firestoreDatabaseId =
+  'firestoreDatabaseId' in firebaseConfig &&
+  typeof (firebaseConfig as { firestoreDatabaseId?: unknown }).firestoreDatabaseId === 'string' &&
+  (firebaseConfig as { firestoreDatabaseId: string }).firestoreDatabaseId
+    ? (firebaseConfig as { firestoreDatabaseId: string }).firestoreDatabaseId
+    : 'ai-studio-6fdd1372-1022-4237-bafe-8b9b102dfcd0';
+
+export const db = getFirestore(app, firestoreDatabaseId);
 export const auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });

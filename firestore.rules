@@ -64,7 +64,7 @@ service cloud.firestore {
           && data.permissions.hasOnly([
             'view_dashboard', 'manage_candidates', 'manage_sponsors', 'manage_finance', 'manage_invoices',
             'manage_hr', 'manage_operations', 'manage_marketing', 'manage_roles',
-            'manage_users', 'view_activity_logs', 'export_reports'
+            'manage_users', 'view_activity_logs', 'export_reports', 'manage_backup'
           ])
           && data.isSystem is bool
           && data.createdAt is timestamp
@@ -113,8 +113,8 @@ service cloud.firestore {
         return /databases/$(database)/documents/staffInvites/$(request.auth.token.email.lower().replace('[^a-z0-9]', '_'));
       }
 
-      allow get: if isValidId(userId) && (isManager() || (isVerifiedUser() && request.auth.uid == userId));
-      allow list: if isManager();
+      allow get: if isValidId(userId) && (isManager() || hasPermission('manage_finance') || hasPermission('manage_users') || (isVerifiedUser() && request.auth.uid == userId));
+      allow list: if isManager() || hasPermission('manage_finance') || hasPermission('manage_users');
       allow create: if isValidId(userId)
         && isVerifiedUser()
         && isValidUserProfile(incoming())
@@ -203,9 +203,9 @@ service cloud.firestore {
       }
 
       allow get: if isValidId(sponsorId) && (
-        isManager() || hasPermission('manage_sponsors') || hasPermission('manage_candidates') || hasPermission('manage_marketing') || hasPermission('manage_finance')
+        isManager() || hasPermission('manage_sponsors') || hasPermission('manage_candidates') || hasPermission('manage_marketing') || hasPermission('manage_finance') || hasPermission('manage_backup')
       );
-      allow list: if isManager() || hasPermission('manage_sponsors') || hasPermission('manage_candidates') || hasPermission('manage_marketing') || hasPermission('manage_finance');
+      allow list: if isManager() || hasPermission('manage_sponsors') || hasPermission('manage_candidates') || hasPermission('manage_marketing') || hasPermission('manage_finance') || hasPermission('manage_backup');
       allow create: if isValidId(sponsorId)
         && isVerifiedUser()
         && isValidSponsor(incoming())
@@ -239,6 +239,8 @@ service cloud.firestore {
             'jobSector', 'marketingSource', 'sponsorId', 'sponsorCode', 'sponsorName',
             'documentsCount', 'membershipStatus', 'adminMcuChecked', 'adminDocsValidated',
             'adminVerificationStatus', 'adminVerificationNotes', 'adminVerifiedBy', 'adminVerifiedAt',
+            'bnspStatus', 'bnspCertificateNo', 'psychoTestStatus', 'psychoTestScore',
+            'finalMcuStatus', 'finalMcuDate', 'finalMcuClinic',
             'stage', 'hrScore', 'medicalStatus',
             'passportNo', 'departureDate', 'packageFee', 'paidAmount', 'notes',
             'createdBy', 'createdAt', 'updatedAt'
@@ -263,6 +265,13 @@ service cloud.firestore {
           && (!('adminVerificationNotes' in data) || (data.adminVerificationNotes is string && data.adminVerificationNotes.size() <= 300))
           && (!('adminVerifiedBy' in data) || (data.adminVerifiedBy is string && data.adminVerifiedBy.size() <= 100))
           && (!('adminVerifiedAt' in data) || (data.adminVerifiedAt is string && data.adminVerifiedAt.size() <= 30))
+          && (!('bnspStatus' in data) || (data.bnspStatus is string && data.bnspStatus in ['belum', 'proses', 'lulus', 'tidak_lulus']))
+          && (!('bnspCertificateNo' in data) || (data.bnspCertificateNo is string && data.bnspCertificateNo.size() <= 80))
+          && (!('psychoTestStatus' in data) || (data.psychoTestStatus is string && data.psychoTestStatus in ['belum', 'proses', 'lulus', 'tidak_lulus']))
+          && (!('psychoTestScore' in data) || (data.psychoTestScore is number && data.psychoTestScore >= 0 && data.psychoTestScore <= 100))
+          && (!('finalMcuStatus' in data) || (data.finalMcuStatus is string && data.finalMcuStatus in ['belum', 'proses', 'fit_lengkap', 'perlu_tindak_lanjut', 'unfit']))
+          && (!('finalMcuDate' in data) || (data.finalMcuDate is string && data.finalMcuDate.size() <= 20))
+          && (!('finalMcuClinic' in data) || (data.finalMcuClinic is string && data.finalMcuClinic.size() <= 100))
           && data.stage is string && data.stage.size() >= 2 && data.stage.size() <= 30
           && data.stage in ['terdaftar', 'verifikasi_admin', 'seleksi_hr', 'pelatihan', 'proses_visa', 'berangkat', 'batal']
           && data.hrScore is number && data.hrScore >= 0 && data.hrScore <= 100
@@ -279,15 +288,17 @@ service cloud.firestore {
       }
 
       allow get: if isValidId(candidateId) && (
-        isManager() || hasPermission('manage_candidates') || hasPermission('manage_sponsors') || hasPermission('manage_hr') || hasPermission('manage_operations') || hasPermission('manage_marketing') || hasPermission('manage_invoices')
+        isManager() || hasPermission('manage_candidates') || hasPermission('manage_sponsors') || hasPermission('manage_hr') || hasPermission('manage_operations') || hasPermission('manage_marketing') || hasPermission('manage_invoices') || hasPermission('manage_backup')
       );
-      allow list: if isManager() || hasPermission('manage_candidates') || hasPermission('manage_sponsors') || hasPermission('manage_hr') || hasPermission('manage_operations') || hasPermission('manage_marketing') || hasPermission('manage_invoices');
+      allow list: if isManager() || hasPermission('manage_candidates') || hasPermission('manage_sponsors') || hasPermission('manage_hr') || hasPermission('manage_operations') || hasPermission('manage_marketing') || hasPermission('manage_invoices') || hasPermission('manage_backup');
       allow create: if isValidId(candidateId)
         && isVerifiedUser()
         && isValidCandidate(incoming())
         && incoming().keys().hasAll([
           'membershipStatus', 'adminMcuChecked', 'adminDocsValidated',
-          'adminVerificationStatus', 'adminVerificationNotes', 'adminVerifiedBy', 'adminVerifiedAt'
+          'adminVerificationStatus', 'adminVerificationNotes', 'adminVerifiedBy', 'adminVerifiedAt',
+          'bnspStatus', 'bnspCertificateNo', 'psychoTestStatus', 'psychoTestScore',
+          'finalMcuStatus', 'finalMcuDate', 'finalMcuClinic'
         ])
         && incoming().createdBy == request.auth.uid
         && incoming().createdAt == request.time
@@ -316,10 +327,11 @@ service cloud.firestore {
               (existing().stage != 'batal' && (hasPermission('manage_candidates') || hasPermission('manage_hr') || hasPermission('manage_operations')) && incoming().diff(existing()).affectedKeys().hasOnly(['documentsCount', 'updatedAt'])) ||
               (hasPermission('manage_candidates') && incoming().diff(existing()).affectedKeys().hasOnly(['membershipStatus', 'notes', 'updatedAt'])) ||
               (
-                !(existing().stage in ['berangkat', 'batal']) && (
-                  (hasPermission('manage_candidates') && incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'nik', 'phone', 'email', 'targetCountry', 'jobSector', 'marketingSource', 'sponsorId', 'sponsorCode', 'sponsorName', 'documentsCount', 'membershipStatus', 'adminMcuChecked', 'adminDocsValidated', 'adminVerificationStatus', 'adminVerificationNotes', 'adminVerifiedBy', 'adminVerifiedAt', 'medicalStatus', 'stage', 'packageFee', 'notes', 'updatedAt'])) ||
-                  (hasPermission('manage_hr') && incoming().diff(existing()).affectedKeys().hasOnly(['stage', 'hrScore', 'medicalStatus', 'documentsCount', 'notes', 'updatedAt'])) ||
-                  (hasPermission('manage_operations') && incoming().diff(existing()).affectedKeys().hasOnly(['stage', 'passportNo', 'departureDate', 'documentsCount', 'notes', 'updatedAt']))
+                !(existing().stage in ['berangkat', 'batal']) &&
+                (incoming().stage != 'berangkat' || ('finalMcuStatus' in incoming() && incoming().finalMcuStatus == 'fit_lengkap')) && (
+                  (hasPermission('manage_candidates') && incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'nik', 'phone', 'email', 'targetCountry', 'jobSector', 'marketingSource', 'sponsorId', 'sponsorCode', 'sponsorName', 'documentsCount', 'membershipStatus', 'adminMcuChecked', 'adminDocsValidated', 'adminVerificationStatus', 'adminVerificationNotes', 'adminVerifiedBy', 'adminVerifiedAt', 'bnspStatus', 'bnspCertificateNo', 'psychoTestStatus', 'psychoTestScore', 'finalMcuStatus', 'finalMcuDate', 'finalMcuClinic', 'medicalStatus', 'stage', 'packageFee', 'notes', 'updatedAt'])) ||
+                  (hasPermission('manage_hr') && incoming().diff(existing()).affectedKeys().hasOnly(['stage', 'hrScore', 'medicalStatus', 'bnspStatus', 'bnspCertificateNo', 'psychoTestStatus', 'psychoTestScore', 'finalMcuStatus', 'finalMcuDate', 'finalMcuClinic', 'documentsCount', 'notes', 'updatedAt'])) ||
+                  (hasPermission('manage_operations') && incoming().diff(existing()).affectedKeys().hasOnly(['stage', 'passportNo', 'departureDate', 'finalMcuStatus', 'finalMcuDate', 'finalMcuClinic', 'documentsCount', 'notes', 'updatedAt']))
                 )
               )
             )
@@ -331,7 +343,7 @@ service cloud.firestore {
         function isValidCandidateDocument(data) {
           return data.keys().hasAll(['docType', 'fileName', 'mimeType', 'dataUrl', 'fileSizeBytes', 'verified', 'uploadedBy', 'createdAt'])
             && data.keys().hasOnly(['docType', 'fileName', 'mimeType', 'dataUrl', 'fileSizeBytes', 'verified', 'uploadedBy', 'createdAt'])
-            && data.docType is string && data.docType in ['KTP', 'KK', 'Ijazah', 'Akta Kelahiran', 'Paspor', 'SKCK', 'Foto', 'Lainnya']
+            && data.docType is string && data.docType in ['KTP', 'KK', 'Ijazah', 'Akta Kelahiran', 'Paspor', 'SKCK', 'Sertifikat BNSP / Keahlian', 'Hasil Psiko Test', 'Hasil MCU Lengkap', 'Foto', 'Lainnya']
             && data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 120
             && data.mimeType is string && data.mimeType.size() >= 3 && data.mimeType.size() <= 60
             && data.dataUrl is string && data.dataUrl.size() >= 10 && data.dataUrl.size() <= 450000
@@ -342,10 +354,10 @@ service cloud.firestore {
         }
 
         allow get: if isValidId(candidateId) && isValidId(docId) && exists(/databases/$(database)/documents/candidates/$(candidateId)) && (
-          isManager() || hasPermission('manage_candidates') || hasPermission('manage_hr') || hasPermission('manage_operations')
+          isManager() || hasPermission('manage_candidates') || hasPermission('manage_hr') || hasPermission('manage_operations') || hasPermission('manage_backup')
         );
         allow list: if isValidId(candidateId) && exists(/databases/$(database)/documents/candidates/$(candidateId)) && (
-          isManager() || hasPermission('manage_candidates') || hasPermission('manage_hr') || hasPermission('manage_operations')
+          isManager() || hasPermission('manage_candidates') || hasPermission('manage_hr') || hasPermission('manage_operations') || hasPermission('manage_backup')
         );
         allow create: if isValidId(candidateId)
           && isValidId(docId)
@@ -401,8 +413,8 @@ service cloud.firestore {
           && data.updatedAt is timestamp;
       }
 
-      allow get: if isValidId(invoiceId) && (isManager() || hasPermission('manage_finance') || hasPermission('manage_invoices'));
-      allow list: if isManager() || hasPermission('manage_finance') || hasPermission('manage_invoices');
+      allow get: if isValidId(invoiceId) && (isManager() || hasPermission('manage_finance') || hasPermission('manage_invoices') || hasPermission('manage_backup'));
+      allow list: if isManager() || hasPermission('manage_finance') || hasPermission('manage_invoices') || hasPermission('manage_backup');
       allow create: if isValidId(invoiceId)
         && isVerifiedUser()
         && isValidInvoice(incoming())
@@ -433,9 +445,16 @@ service cloud.firestore {
     match /transactions/{transactionId} {
       function isValidTransaction(data) {
         return data.keys().hasAll(['type', 'category', 'description', 'amount', 'date', 'referenceId', 'division', 'createdBy', 'createdAt', 'updatedAt'])
-          && data.keys().hasOnly(['type', 'category', 'description', 'amount', 'date', 'referenceId', 'division', 'createdBy', 'createdAt', 'updatedAt'])
+          && data.keys().hasOnly([
+            'type', 'category', 'subCategory', 'recipientStaffIds', 'recipientStaffNames',
+            'description', 'amount', 'date', 'referenceId', 'division',
+            'createdBy', 'createdAt', 'updatedAt'
+          ])
           && data.type is string && data.type.size() >= 2 && data.type.size() <= 20 && data.type in ['pemasukan', 'pengeluaran']
           && data.category is string && data.category.size() >= 2 && data.category.size() <= 60
+          && (!('subCategory' in data) || (data.subCategory is string && data.subCategory.size() <= 80))
+          && (!('recipientStaffIds' in data) || (data.recipientStaffIds is list && data.recipientStaffIds.size() <= 30 && (data.recipientStaffIds.size() == 0 || data.recipientStaffIds[0] is string)))
+          && (!('recipientStaffNames' in data) || (data.recipientStaffNames is list && data.recipientStaffNames.size() <= 30 && (data.recipientStaffNames.size() == 0 || data.recipientStaffNames[0] is string)))
           && data.description is string && data.description.size() >= 2 && data.description.size() <= 200
           && data.amount is number && data.amount > 0 && data.amount <= 5000000000
           && data.date is string && data.date.size() >= 8 && data.date.size() <= 20
@@ -446,8 +465,8 @@ service cloud.firestore {
           && data.updatedAt is timestamp;
       }
 
-      allow get: if isValidId(transactionId) && (isManager() || hasPermission('manage_finance'));
-      allow list: if isManager() || hasPermission('manage_finance');
+      allow get: if isValidId(transactionId) && (isManager() || hasPermission('manage_finance') || hasPermission('manage_backup'));
+      allow list: if isManager() || hasPermission('manage_finance') || hasPermission('manage_backup');
       allow create: if isValidId(transactionId)
         && isVerifiedUser()
         && isValidTransaction(incoming())
@@ -462,7 +481,10 @@ service cloud.firestore {
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
         && isManager()
-        && incoming().diff(existing()).affectedKeys().hasOnly(['type', 'category', 'description', 'amount', 'date', 'referenceId', 'division', 'updatedAt']);
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'type', 'category', 'subCategory', 'recipientStaffIds', 'recipientStaffNames',
+          'description', 'amount', 'date', 'referenceId', 'division', 'updatedAt'
+        ]);
       allow delete: if isValidId(transactionId) && isManager();
     }
 
@@ -476,8 +498,8 @@ service cloud.firestore {
           && data.createdAt is timestamp;
       }
 
-      allow get: if isValidId(categoryId) && (isManager() || hasPermission('manage_finance') || hasPermission('manage_invoices'));
-      allow list: if isManager() || hasPermission('manage_finance') || hasPermission('manage_invoices');
+      allow get: if isValidId(categoryId) && (isManager() || hasPermission('manage_finance') || hasPermission('manage_invoices') || hasPermission('manage_backup'));
+      allow list: if isManager() || hasPermission('manage_finance') || hasPermission('manage_invoices') || hasPermission('manage_backup');
       allow create: if isValidId(categoryId)
         && isVerifiedUser()
         && isValidCashflowCategory(incoming())
@@ -504,8 +526,8 @@ service cloud.firestore {
           && data.updatedAt is timestamp;
       }
 
-      allow get: if isValidId(campaignId) && (isManager() || hasPermission('manage_marketing'));
-      allow list: if isManager() || hasPermission('manage_marketing');
+      allow get: if isValidId(campaignId) && (isManager() || hasPermission('manage_marketing') || hasPermission('manage_backup'));
+      allow list: if isManager() || hasPermission('manage_marketing') || hasPermission('manage_backup');
       allow create: if isValidId(campaignId)
         && isVerifiedUser()
         && isValidCampaign(incoming())
@@ -540,8 +562,8 @@ service cloud.firestore {
           && data.createdAt is timestamp;
       }
 
-      allow get: if isValidId(logId) && (isManager() || hasPermission('view_activity_logs'));
-      allow list: if isManager() || hasPermission('view_activity_logs');
+      allow get: if isValidId(logId) && (isManager() || hasPermission('view_activity_logs') || hasPermission('manage_backup'));
+      allow list: if isManager() || hasPermission('view_activity_logs') || hasPermission('manage_backup');
       allow create: if isValidId(logId)
         && isVerifiedUser()
         && isValidActivityLog(incoming())
@@ -584,6 +606,7 @@ service cloud.firestore {
         && (
           isManager() ||
           hasPermission('manage_hr') ||
+          hasPermission('manage_backup') ||
           (
             isActiveStaff() && (
               (resource != null && resource.data.uid == request.auth.uid) ||
@@ -595,6 +618,7 @@ service cloud.firestore {
         && (
           isManager() ||
           hasPermission('manage_hr') ||
+          hasPermission('manage_backup') ||
           (isActiveStaff() && resource.data.uid == request.auth.uid)
         );
       allow create: if isValidId(attendanceId)

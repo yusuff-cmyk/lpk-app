@@ -39,6 +39,43 @@ interface ParsedReceiptResult {
   analysisSummary: string;
 }
 
+interface AnalyzeKtpBody {
+  imageDataUrl?: string;
+}
+
+interface ParsedKtpResult {
+  isValidKtp: boolean;
+  nik: string;
+  fullName: string;
+  birthPlace: string;
+  birthDate: string;
+  gender: string;
+  address: string;
+  religion: string;
+  maritalStatus: string;
+  occupation: string;
+  confidence: 'tinggi' | 'sedang' | 'rendah';
+  notes: string;
+}
+
+function formatKtpName(raw: unknown): string {
+  if (typeof raw !== 'string') return '';
+  const cleaned = raw.trim().replace(/\s+/g, ' ');
+  if (!cleaned) return '';
+  // Indonesian KTPs are typically printed in ALL CAPS; convert cleanly to Title Case
+  const isAllUpper = cleaned === cleaned.toUpperCase();
+  if (!isAllUpper) return cleaned.slice(0, 120);
+  return cleaned
+    .split(' ')
+    .map((word) => {
+      if (!word) return '';
+      if (/^(?:[A-Z]\.)+$/.test(word)) return word;
+      return word.charAt(0).toUpperCase() + word.slice(1).toLowerCase();
+    })
+    .join(' ')
+    .slice(0, 120);
+}
+
 function getGeminiClient(): GoogleGenAI | null {
   const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (!apiKey || apiKey === 'MY_GEMINI_API_KEY') {
@@ -264,6 +301,182 @@ async function startServer() {
       }
       res.status(500).json({
         error: `Gagal menganalisa dokumen dengan AI: ${msg}`,
+      });
+    }
+  });
+
+  app.post('/api/ai/analyze-ktp', async (req, res) => {
+    const ai = getGeminiClient();
+    if (!ai) {
+      res.status(503).json({
+        error:
+          'Kunci API Gemini belum tersedia di lingkungan server. Periksa pengaturan kunci API di panel Settings > Secrets.',
+      });
+      return;
+    }
+
+    const body = (req.body || {}) as AnalyzeKtpBody;
+    if (!body.imageDataUrl || typeof body.imageDataUrl !== 'string') {
+      res.status(400).json({ error: 'Foto, scan, atau file KTP peserta wajib dikirimkan.' });
+      return;
+    }
+
+    const parsedFile = extractBase64Payload(body.imageDataUrl);
+    if (!parsedFile) {
+      res.status(400).json({
+        error: 'Format dokumen KTP tidak didukung. Gunakan foto JPG, PNG, WebP, atau PDF.',
+      });
+      return;
+    }
+
+    const promptText = [
+      'Analisa gambar/dokumen Kartu Tanda Penduduk (e-KTP / KTP Indonesia) ini untuk formulir pendaftaran peserta LPK.',
+      'Ekstrak seluruh kolom identitas resmi yang tertera secara teliti: NIK (16 digit angka tanpa spasi/tanda baca), Nama Lengkap, Tempat Lahir, Tanggal Lahir, Jenis Kelamin, Alamat lengkap (Jalan/Dusun, RT/RW, Kel/Desa, Kecamatan, Kota/Kabupaten, Provinsi), Agama, Status Perkawinan, dan Pekerjaan.',
+      'Jika ada karakter yang buram atau terpotong, jangan mengarang angka NIK—ekstrak hanya angka yang jelas terlihat dan jelaskan pada kolom notes.',
+    ].join('\n');
+
+    try {
+      const response = await ai.models.generateContent({
+        model: 'gemini-4-hydrogen',
+        contents: {
+          parts: [
+            {
+              inlineData: {
+                mimeType: parsedFile.mimeType,
+                data: parsedFile.data,
+              },
+            },
+            { text: promptText },
+          ],
+        },
+        config: {
+          thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+          systemInstruction:
+            'Anda adalah sistem OCR & ekstraksi identitas resmi Indonesia (e-KTP) untuk pendaftaran calon pekerja migran di LPK. Baca setiap kolom KTP dengan akurasi tinggi. NIK Indonesia terdiri dari 16 digit angka (perhatikan kemiripan angka 0/O, 1/I, 5/S, 6/G, 8/B agar selalu menghasilkan digit numerik yang valid). Kembalikan isValidKtp=false jika gambar bukan KTP atau sama sekali tidak terbaca.',
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: Type.OBJECT,
+            properties: {
+              isValidKtp: {
+                type: Type.BOOLEAN,
+                description: 'True jika dokumen adalah KTP / e-KTP Indonesia yang dapat dikenali.',
+              },
+              nik: {
+                type: Type.STRING,
+                description: '16 digit angka NIK KTP tanpa spasi atau strip. Kosongkan jika tidak terbaca.',
+              },
+              fullName: {
+                type: Type.STRING,
+                description: 'Nama lengkap sesuai kolom Nama di KTP.',
+              },
+              birthPlace: {
+                type: Type.STRING,
+                description: 'Tempat lahir peserta pada kolom Tempat/Tgl Lahir.',
+              },
+              birthDate: {
+                type: Type.STRING,
+                description: 'Tanggal lahir format DD-MM-YYYY sesuai KTP.',
+              },
+              gender: {
+                type: Type.STRING,
+                description: '"Laki-laki" atau "Perempuan", atau kosong jika tidak terbaca.',
+              },
+              address: {
+                type: Type.STRING,
+                description: 'Alamat lengkap KTP digabung rapi (Alamat, RT/RW, Kel/Desa, Kecamatan, Kab/Kota, Provinsi).',
+              },
+              religion: {
+                type: Type.STRING,
+                description: 'Agama sesuai KTP.',
+              },
+              maritalStatus: {
+                type: Type.STRING,
+                description: 'Status perkawinan sesuai KTP.',
+              },
+              occupation: {
+                type: Type.STRING,
+                description: 'Pekerjaan sesuai KTP.',
+              },
+              confidence: {
+                type: Type.STRING,
+                description: 'Tingkat kejelasan pembacaan KTP: "tinggi", "sedang", atau "rendah".',
+              },
+              notes: {
+                type: Type.STRING,
+                description: 'Catatan singkat bahasa Indonesia mengenai kejelasan foto atau bagian yang perlu dicek ulang.',
+              },
+            },
+            required: [
+              'isValidKtp',
+              'nik',
+              'fullName',
+              'birthPlace',
+              'birthDate',
+              'gender',
+              'address',
+              'religion',
+              'maritalStatus',
+              'occupation',
+              'confidence',
+              'notes',
+            ],
+          },
+        },
+      });
+
+      const rawText = (response.text || '').trim();
+      if (!rawText) {
+        res.status(502).json({
+          error: 'AI tidak mengembalikan hasil pembacaan KTP. Pastikan foto KTP terang dan jelas.',
+        });
+        return;
+      }
+
+      const parsed = JSON.parse(rawText) as Partial<ParsedKtpResult>;
+      const cleanNik = String(parsed.nik || '')
+        .replace(/\D/g, '')
+        .slice(0, 16);
+      const normalizedConfidence =
+        parsed.confidence === 'tinggi' || parsed.confidence === 'rendah'
+          ? parsed.confidence
+          : 'sedang';
+
+      const result: ParsedKtpResult = {
+        isValidKtp: Boolean(parsed.isValidKtp),
+        nik: cleanNik,
+        fullName: formatKtpName(parsed.fullName),
+        birthPlace: formatKtpName(parsed.birthPlace).slice(0, 80),
+        birthDate: String(parsed.birthDate || '').trim().slice(0, 30),
+        gender: String(parsed.gender || '').trim().slice(0, 30),
+        address: String(parsed.address || '').trim().replace(/\s+/g, ' ').slice(0, 260),
+        religion: formatKtpName(parsed.religion).slice(0, 40),
+        maritalStatus: formatKtpName(parsed.maritalStatus).slice(0, 40),
+        occupation: formatKtpName(parsed.occupation).slice(0, 80),
+        confidence: normalizedConfidence,
+        notes: String(parsed.notes || '').trim().slice(0, 240),
+      };
+
+      res.json({ ok: true, result });
+    } catch (error) {
+      const msg = error instanceof Error ? error.message : String(error);
+      console.error('Gemini analyze-ktp error:', msg);
+
+      if (msg.includes('API_KEY_INVALID') || msg.includes('PERMISSION_DENIED') || msg.includes('403')) {
+        res.status(403).json({
+          error:
+            'Akses Gemini API ditolak atau kunci API tidak valid. Periksa kunci API pada panel Settings > Secrets.',
+        });
+        return;
+      }
+      if (msg.includes('RESOURCE_EXHAUSTED') || msg.includes('429')) {
+        res.status(429).json({
+          error:
+            'Kuota Gemini API sementara terlampaui. Coba beberapa saat lagi atau periksa kuota kunci API di Settings > Secrets.',
+        });
+        return;
+      }
+      res.status(500).json({
+        error: `Gagal menganalisa KTP dengan AI: ${msg}`,
       });
     }
   });

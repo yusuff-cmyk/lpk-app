@@ -12,6 +12,7 @@ import {
   writeBatch,
 } from 'firebase/firestore';
 import { auth, db, googleProvider, logAndFormatFirestoreError, OperationType } from '../lib/firebase';
+import { clearDriveSession } from '../lib/googleDriveBackup';
 import { logActivity } from '../lib/activityLogger';
 import { localNowTimeLabel, localTodayISO } from '../lib/formatters';
 import {
@@ -125,6 +126,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setFirebaseUser(user);
       setAuthReady(true);
       if (!user) {
+        clearDriveSession();
         setProfile(null);
         setRoles([]);
         setPreviewRoleId(null);
@@ -587,6 +589,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         await logUserAction('LOGOUT', 'Auth', 'Pengguna keluar dari portal internal LPK.', firebaseUser.uid).catch(() => {});
       }
     }
+    clearDriveSession();
     sessionTrackedRef.current = null;
     setPreviewRoleId(null);
     setTodayAttendance(null);

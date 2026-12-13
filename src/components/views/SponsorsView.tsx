@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import {
+  ArrowLeft,
   Award,
   Edit3,
   FileSpreadsheet,
@@ -9,7 +10,6 @@ import {
   UserCheck,
   Users,
   Wallet,
-  X,
 } from 'lucide-react';
 import { deleteDoc, doc, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
 import { useAuth } from '../../contexts/AuthContext';
@@ -124,6 +124,7 @@ export const SponsorsView: React.FC<SponsorsViewProps> = ({ sponsors, candidates
       notes: '',
     });
     setModalOpen(true);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const openEdit = (s: Sponsor) => {
@@ -141,6 +142,7 @@ export const SponsorsView: React.FC<SponsorsViewProps> = ({ sponsors, candidates
       notes: s.notes,
     });
     setModalOpen(true);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleSave = async (e: React.FormEvent) => {
@@ -228,72 +230,258 @@ export const SponsorsView: React.FC<SponsorsViewProps> = ({ sponsors, candidates
     }
   };
 
+  if (modalOpen) {
+    return (
+      <div className="max-w-3xl mx-auto space-y-5">
+        <div className="rounded-xl border border-graphite-200 dark:border-graphite-800 bg-white dark:bg-graphite-900 p-4 sm:p-5 flex items-start gap-3">
+          <button
+            type="button"
+            onClick={() => {
+              setModalOpen(false);
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            className="min-h-[44px] inline-flex items-center gap-1.5 rounded-lg border border-graphite-200 dark:border-graphite-700 bg-graphite-50 dark:bg-graphite-800 px-3 py-2 text-xs font-semibold text-graphite-700 dark:text-graphite-200 hover:bg-graphite-100 dark:hover:bg-graphite-700 shrink-0"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            Kembali
+          </button>
+          <div>
+            <h2 className="text-base sm:text-lg font-bold text-graphite-900 dark:text-graphite-100 text-balance">
+              {editing ? `Edit Sponsor: ${editing.sponsorCode}` : 'Tambah Sponsor Referal Baru'}
+            </h2>
+            <p className="text-xs text-graphite-500 dark:text-graphite-400">
+              Kelola data sponsor perekomendasi, rekening komisi, dan status kemitraan
+            </p>
+          </div>
+        </div>
+
+        {errorMsg && (
+          <div className="rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/50 p-3.5 text-xs text-red-700 dark:text-red-300">
+            {errorMsg}
+          </div>
+        )}
+
+        <form
+          onSubmit={handleSave}
+          className="rounded-xl border border-graphite-200 dark:border-graphite-800 bg-white dark:bg-graphite-900 p-4 sm:p-6 grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs"
+        >
+          <div>
+            <label className="block font-medium text-graphite-700 dark:text-graphite-300 mb-1">
+              Kode Sponsor *
+            </label>
+            <input
+              type="text"
+              required
+              disabled={!!editing}
+              value={form.sponsorCode}
+              onChange={(e) => setForm({ ...form, sponsorCode: e.target.value })}
+              placeholder="SPN-001"
+              className="w-full min-h-[42px] rounded-lg border border-graphite-200 dark:border-graphite-700 bg-graphite-50 dark:bg-graphite-800 px-3 py-2 font-mono-tabular disabled:opacity-60"
+            />
+          </div>
+
+          <div>
+            <label className="block font-medium text-graphite-700 dark:text-graphite-300 mb-1">
+              Nama Lengkap Sponsor *
+            </label>
+            <input
+              type="text"
+              required
+              maxLength={FIELD_LIMITS.CANDIDATE_NAME_MAX}
+              value={form.fullName}
+              onChange={(e) => setForm({ ...form, fullName: e.target.value })}
+              className="w-full min-h-[42px] rounded-lg border border-graphite-200 dark:border-graphite-700 bg-graphite-50 dark:bg-graphite-800 px-3 py-2"
+            />
+          </div>
+
+          <div>
+            <label className="block font-medium text-graphite-700 dark:text-graphite-300 mb-1">
+              No. Telepon / WA *
+            </label>
+            <input
+              type="text"
+              required
+              maxLength={FIELD_LIMITS.PHONE_MAX}
+              value={form.phone}
+              onChange={(e) => setForm({ ...form, phone: e.target.value })}
+              className="w-full min-h-[42px] rounded-lg border border-graphite-200 dark:border-graphite-700 bg-graphite-50 dark:bg-graphite-800 px-3 py-2 font-mono-tabular"
+            />
+          </div>
+
+          <div>
+            <label className="block font-medium text-graphite-700 dark:text-graphite-300 mb-1">
+              Email
+            </label>
+            <input
+              type="email"
+              maxLength={FIELD_LIMITS.EMAIL_MAX}
+              value={form.email}
+              onChange={(e) => setForm({ ...form, email: e.target.value })}
+              className="w-full min-h-[42px] rounded-lg border border-graphite-200 dark:border-graphite-700 bg-graphite-50 dark:bg-graphite-800 px-3 py-2"
+            />
+          </div>
+
+          <div>
+            <label className="block font-medium text-graphite-700 dark:text-graphite-300 mb-1">
+              Kategori Sponsor
+            </label>
+            <select
+              value={form.category}
+              onChange={(e) => setForm({ ...form, category: e.target.value as SponsorCategory })}
+              className="w-full min-h-[42px] rounded-lg border border-graphite-200 dark:border-graphite-700 bg-graphite-50 dark:bg-graphite-800 px-3 py-2"
+            >
+              {SPONSOR_CATEGORIES.map((cat) => (
+                <option key={cat} value={cat}>
+                  {cat}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label className="block font-medium text-graphite-700 dark:text-graphite-300 mb-1">
+              Komisi per Peserta (IDR)
+            </label>
+            <input
+              type="number"
+              min={0}
+              value={form.commissionRate}
+              onChange={(e) => setForm({ ...form, commissionRate: Number(e.target.value) })}
+              className="w-full min-h-[42px] rounded-lg border border-graphite-200 dark:border-graphite-700 bg-graphite-50 dark:bg-graphite-800 px-3 py-2 font-mono-tabular"
+            />
+          </div>
+
+          <div>
+            <label className="block font-medium text-graphite-700 dark:text-graphite-300 mb-1">
+              Info Rekening Komisi
+            </label>
+            <input
+              type="text"
+              maxLength={120}
+              value={form.bankInfo}
+              onChange={(e) => setForm({ ...form, bankInfo: e.target.value })}
+              placeholder="BCA 12345678 a.n ..."
+              className="w-full min-h-[42px] rounded-lg border border-graphite-200 dark:border-graphite-700 bg-graphite-50 dark:bg-graphite-800 px-3 py-2"
+            />
+          </div>
+
+          <div>
+            <label className="block font-medium text-graphite-700 dark:text-graphite-300 mb-1">
+              Status
+            </label>
+            <select
+              value={form.status}
+              onChange={(e) => setForm({ ...form, status: e.target.value as 'aktif' | 'nonaktif' })}
+              className="w-full min-h-[42px] rounded-lg border border-graphite-200 dark:border-graphite-700 bg-graphite-50 dark:bg-graphite-800 px-3 py-2"
+            >
+              <option value="aktif">Aktif</option>
+              <option value="nonaktif">Nonaktif</option>
+            </select>
+          </div>
+
+          <div className="sm:col-span-2">
+            <label className="block font-medium text-graphite-700 dark:text-graphite-300 mb-1">
+              Catatan
+            </label>
+            <textarea
+              rows={3}
+              maxLength={300}
+              value={form.notes}
+              onChange={(e) => setForm({ ...form, notes: e.target.value })}
+              className="w-full rounded-lg border border-graphite-200 dark:border-graphite-700 bg-graphite-50 dark:bg-graphite-800 px-3 py-2"
+            />
+          </div>
+
+          <div className="sm:col-span-2 flex justify-end gap-2 pt-4 border-t border-graphite-200 dark:border-graphite-800">
+            <button
+              type="button"
+              onClick={() => {
+                setModalOpen(false);
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              className="min-h-[44px] rounded-lg border border-graphite-200 dark:border-graphite-700 px-4 py-2 font-medium text-graphite-700 dark:text-graphite-200 hover:bg-graphite-100 dark:hover:bg-graphite-800"
+            >
+              Batal
+            </button>
+            <button
+              type="submit"
+              disabled={saving}
+              className="min-h-[44px] rounded-lg bg-petrol-700 hover:bg-petrol-800 dark:bg-petrol-600 dark:hover:bg-petrol-500 disabled:opacity-50 px-5 py-2 font-semibold text-white"
+            >
+              {saving ? 'Menyimpan...' : 'Simpan Sponsor'}
+            </button>
+          </div>
+        </form>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
       {/* KPI Summary */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
+        <div className="rounded-xl border border-graphite-200 dark:border-graphite-800 bg-white dark:bg-graphite-900 p-5">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-slate-500 dark:text-slate-400">Sponsor Aktif</span>
-            <UserCheck className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+            <span className="text-xs font-medium text-graphite-500 dark:text-graphite-400">Sponsor Aktif</span>
+            <UserCheck className="w-4 h-4 text-petrol-700 dark:text-petrol-400" />
           </div>
-          <div className="mt-2 text-2xl font-bold font-mono-tabular text-slate-900 dark:text-slate-100">
+          <div className="mt-2 text-2xl font-bold font-mono-tabular text-graphite-900 dark:text-graphite-100">
             {kpi.activeSponsors}
           </div>
-          <div className="mt-1 text-xs text-slate-500 dark:text-slate-400">Dari {sponsors.length} sponsor terdaftar</div>
+          <div className="mt-1 text-xs text-graphite-500 dark:text-graphite-400">Dari {sponsors.length} sponsor terdaftar</div>
         </div>
 
-        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
+        <div className="rounded-xl border border-graphite-200 dark:border-graphite-800 bg-white dark:bg-graphite-900 p-5">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-slate-500 dark:text-slate-400">Peserta Tereferensi</span>
+            <span className="text-xs font-medium text-graphite-500 dark:text-graphite-400">Peserta Tereferensi</span>
             <Users className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
           </div>
-          <div className="mt-2 text-2xl font-bold font-mono-tabular text-slate-900 dark:text-slate-100">
+          <div className="mt-2 text-2xl font-bold font-mono-tabular text-graphite-900 dark:text-graphite-100">
             {kpi.totalReferred}
           </div>
-          <div className="mt-1 text-xs text-slate-500 dark:text-slate-400">Terhubung ke Sponsor resmi</div>
+          <div className="mt-1 text-xs text-graphite-500 dark:text-graphite-400">Terhubung ke Sponsor resmi</div>
         </div>
 
-        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
+        <div className="rounded-xl border border-graphite-200 dark:border-graphite-800 bg-white dark:bg-graphite-900 p-5">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-slate-500 dark:text-slate-400">Estimasi Komisi Referal</span>
+            <span className="text-xs font-medium text-graphite-500 dark:text-graphite-400">Estimasi Komisi Referal</span>
             <Wallet className="w-4 h-4 text-amber-600 dark:text-amber-400" />
           </div>
-          <div className="mt-2 text-2xl font-bold font-mono-tabular text-slate-900 dark:text-slate-100">
+          <div className="mt-2 text-2xl font-bold font-mono-tabular text-graphite-900 dark:text-graphite-100">
             {formatCompactIDR(kpi.estimatedCommission)}
           </div>
-          <div className="mt-1 text-xs text-slate-500 dark:text-slate-400 font-mono-tabular">{formatIDR(kpi.estimatedCommission)}</div>
+          <div className="mt-1 text-xs text-graphite-500 dark:text-graphite-400 font-mono-tabular">{formatIDR(kpi.estimatedCommission)}</div>
         </div>
 
-        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
+        <div className="rounded-xl border border-graphite-200 dark:border-graphite-800 bg-white dark:bg-graphite-900 p-5">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-slate-500 dark:text-slate-400">Top Sponsor</span>
-            <Award className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+            <span className="text-xs font-medium text-graphite-500 dark:text-graphite-400">Top Sponsor</span>
+            <Award className="w-4 h-4 text-petrol-600 dark:text-petrol-400" />
           </div>
-          <div className="mt-2 text-sm font-bold text-slate-900 dark:text-slate-100 truncate">
+          <div className="mt-2 text-sm font-bold text-graphite-900 dark:text-graphite-100 truncate">
             {kpi.topSponsorName}
           </div>
-          <div className="mt-1 text-xs text-slate-500 dark:text-slate-400">Kontribusi peserta terbanyak</div>
+          <div className="mt-1 text-xs text-graphite-500 dark:text-graphite-400">Kontribusi peserta terbanyak</div>
         </div>
       </div>
 
       {/* Toolbar */}
-      <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="rounded-xl border border-graphite-200 dark:border-graphite-800 bg-white dark:bg-graphite-900 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2.5 flex-1">
           <div className="relative flex-1 min-w-[200px] max-w-xs">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-graphite-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Cari kode atau nama sponsor..."
-              className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 pl-9 pr-3 py-2 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-600"
+              className="w-full rounded-lg border border-graphite-200 dark:border-graphite-700 bg-graphite-50 dark:bg-graphite-800 pl-9 pr-3 py-2 text-xs text-graphite-900 dark:text-graphite-100 focus:outline-none focus:ring-2 focus:ring-petrol-600/30 focus:border-petrol-600"
             />
           </div>
           <select
             value={categoryFilter}
             onChange={(e) => setCategoryFilter(e.target.value)}
-            className="rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs text-slate-800 dark:text-slate-100"
+            className="rounded-lg border border-graphite-200 dark:border-graphite-700 bg-graphite-50 dark:bg-graphite-800 px-3 py-2 text-xs text-graphite-800 dark:text-graphite-100"
           >
             <option value="ALL">Semua Kategori</option>
             {SPONSOR_CATEGORIES.map((cat) => (
@@ -310,7 +498,7 @@ export const SponsorsView: React.FC<SponsorsViewProps> = ({ sponsors, candidates
                 exportSponsorsExcel(filtered, candidates);
                 logUserAction('EXPORT_EXCEL', 'Sponsor', `Mengekspor ${filtered.length} data sponsor ke Excel.`).catch(() => {});
               }}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-graphite-200 dark:border-graphite-700 px-3 py-2 text-xs font-medium text-graphite-700 dark:text-graphite-200 hover:bg-graphite-100 dark:hover:bg-graphite-800 whitespace-nowrap"
             >
               <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
               Ekspor Excel
@@ -320,7 +508,7 @@ export const SponsorsView: React.FC<SponsorsViewProps> = ({ sponsors, candidates
             <button
               type="button"
               onClick={openCreate}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-blue-700 hover:bg-blue-800 px-3.5 py-2 text-xs font-semibold text-white whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-petrol-700 hover:bg-petrol-800 dark:bg-petrol-600 dark:hover:bg-petrol-500 px-3.5 py-2 text-xs font-semibold text-white whitespace-nowrap"
             >
               <Plus className="w-3.5 h-3.5" />
               Tambah Sponsor
@@ -330,10 +518,10 @@ export const SponsorsView: React.FC<SponsorsViewProps> = ({ sponsors, candidates
       </div>
 
       {/* Table */}
-      <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
+      <div className="rounded-xl border border-graphite-200 dark:border-graphite-800 bg-white dark:bg-graphite-900 overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-slate-50 dark:bg-slate-800/60 text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
+            <thead className="bg-graphite-50 dark:bg-graphite-800/60 text-graphite-500 dark:text-graphite-400 border-b border-graphite-200 dark:border-graphite-800">
               <tr>
                 <th className="px-4 py-3 font-medium">Kode</th>
                 <th className="px-4 py-3 font-medium">Nama Sponsor & Kontak</th>
@@ -344,10 +532,10 @@ export const SponsorsView: React.FC<SponsorsViewProps> = ({ sponsors, candidates
                 <th className="px-4 py-3 font-medium text-right">Aksi</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
+            <tbody className="divide-y divide-graphite-200 dark:divide-graphite-800">
               {filtered.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="px-4 py-10 text-center text-slate-500 dark:text-slate-400">
+                  <td colSpan={7} className="px-4 py-10 text-center text-graphite-500 dark:text-graphite-400">
                     Belum ada data Sponsor terdaftar. Tambahkan Sponsor sebelum mendaftarkan peserta baru.
                   </td>
                 </tr>
@@ -355,33 +543,33 @@ export const SponsorsView: React.FC<SponsorsViewProps> = ({ sponsors, candidates
                 filtered.map((s) => {
                   const st = sponsorStats.get(s.id) || { total: 0, departed: 0 };
                   return (
-                    <tr key={s.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
-                      <td className="px-4 py-3 font-mono-tabular font-semibold text-slate-700 dark:text-slate-200 whitespace-nowrap">
+                    <tr key={s.id} className="hover:bg-graphite-50 dark:hover:bg-graphite-800/40">
+                      <td className="px-4 py-3 font-mono-tabular font-semibold text-graphite-700 dark:text-graphite-200 whitespace-nowrap">
                         {s.sponsorCode}
                       </td>
                       <td className="px-4 py-3">
-                        <div className="font-semibold text-slate-900 dark:text-slate-100">
+                        <div className="font-semibold text-graphite-900 dark:text-graphite-100">
                           {s.fullName} ·{' '}
-                          <span className={s.status === 'aktif' ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400'}>
+                          <span className={s.status === 'aktif' ? 'text-emerald-600 dark:text-emerald-400' : 'text-graphite-400'}>
                             {s.status === 'aktif' ? 'Aktif' : 'Nonaktif'}
                           </span>
                         </div>
-                        <div className="text-slate-500 dark:text-slate-400 font-mono-tabular">
+                        <div className="text-graphite-500 dark:text-graphite-400 font-mono-tabular">
                           {s.phone} {s.email ? `· ${s.email}` : ''}
                         </div>
                       </td>
                       <td className="px-4 py-3">
-                        <div className="font-medium text-slate-800 dark:text-slate-200">{s.category}</div>
-                        <div className="text-slate-500 dark:text-slate-400">{s.bankInfo || 'Rekening belum diisi'}</div>
+                        <div className="font-medium text-graphite-800 dark:text-graphite-200">{s.category}</div>
+                        <div className="text-graphite-500 dark:text-graphite-400">{s.bankInfo || 'Rekening belum diisi'}</div>
                       </td>
                       <td className="px-4 py-3 text-right font-mono-tabular">
                         {formatIDR(s.commissionRate)}
                       </td>
                       <td className="px-4 py-3 text-right font-mono-tabular">
-                        <span className="font-semibold text-slate-900 dark:text-slate-100">{st.total} peserta</span>
-                        <div className="text-slate-500 dark:text-slate-400">{st.departed} berangkat</div>
+                        <span className="font-semibold text-graphite-900 dark:text-graphite-100">{st.total} peserta</span>
+                        <div className="text-graphite-500 dark:text-graphite-400">{st.departed} berangkat</div>
                       </td>
-                      <td className="px-4 py-3 text-right font-mono-tabular font-semibold text-blue-700 dark:text-blue-400">
+                      <td className="px-4 py-3 text-right font-mono-tabular font-semibold text-petrol-700 dark:text-petrol-400">
                         {formatIDR(st.total * s.commissionRate)}
                       </td>
                       <td className="px-4 py-3 text-right whitespace-nowrap">
@@ -390,7 +578,7 @@ export const SponsorsView: React.FC<SponsorsViewProps> = ({ sponsors, candidates
                             <button
                               type="button"
                               onClick={() => openEdit(s)}
-                              className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+                              className="p-1.5 rounded-lg border border-graphite-200 dark:border-graphite-700 text-graphite-600 dark:text-graphite-300 hover:bg-graphite-100 dark:hover:bg-graphite-800"
                               title="Edit Sponsor"
                             >
                               <Edit3 className="w-3.5 h-3.5" />
@@ -417,145 +605,6 @@ export const SponsorsView: React.FC<SponsorsViewProps> = ({ sponsors, candidates
         </div>
       </div>
 
-      {/* Add/Edit Sponsor Modal */}
-      {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 overflow-y-auto">
-          <div className="w-full max-w-lg rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-xl my-8">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
-              <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">
-                {editing ? `Edit Sponsor: ${editing.sponsorCode}` : 'Tambah Sponsor Referal Baru'}
-              </h3>
-              <button type="button" onClick={() => setModalOpen(false)} className="text-slate-400 hover:text-slate-700">
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            {errorMsg && (
-              <div className="mt-3 rounded-lg bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/50 p-2.5 text-xs text-red-700 dark:text-red-300">
-                {errorMsg}
-              </div>
-            )}
-
-            <form onSubmit={handleSave} className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-              <div>
-                <label className="block font-medium text-slate-700 dark:text-slate-300 mb-1">Kode Sponsor *</label>
-                <input
-                  type="text"
-                  required
-                  disabled={!!editing}
-                  value={form.sponsorCode}
-                  onChange={(e) => setForm({ ...form, sponsorCode: e.target.value })}
-                  placeholder="SPN-001"
-                  className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 font-mono-tabular disabled:opacity-60"
-                />
-              </div>
-
-              <div>
-                <label className="block font-medium text-slate-700 dark:text-slate-300 mb-1">Nama Lengkap Sponsor *</label>
-                <input
-                  type="text"
-                  required
-                  maxLength={FIELD_LIMITS.CANDIDATE_NAME_MAX}
-                  value={form.fullName}
-                  onChange={(e) => setForm({ ...form, fullName: e.target.value })}
-                  className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2"
-                />
-              </div>
-
-              <div>
-                <label className="block font-medium text-slate-700 dark:text-slate-300 mb-1">No. Telepon / WA *</label>
-                <input
-                  type="text"
-                  required
-                  maxLength={FIELD_LIMITS.PHONE_MAX}
-                  value={form.phone}
-                  onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                  className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 font-mono-tabular"
-                />
-              </div>
-
-              <div>
-                <label className="block font-medium text-slate-700 dark:text-slate-300 mb-1">Email</label>
-                <input
-                  type="email"
-                  maxLength={FIELD_LIMITS.EMAIL_MAX}
-                  value={form.email}
-                  onChange={(e) => setForm({ ...form, email: e.target.value })}
-                  className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2"
-                />
-              </div>
-
-              <div>
-                <label className="block font-medium text-slate-700 dark:text-slate-300 mb-1">Kategori Sponsor</label>
-                <select
-                  value={form.category}
-                  onChange={(e) => setForm({ ...form, category: e.target.value as SponsorCategory })}
-                  className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2"
-                >
-                  {SPONSOR_CATEGORIES.map((cat) => (
-                    <option key={cat} value={cat}>{cat}</option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="block font-medium text-slate-700 dark:text-slate-300 mb-1">Komisi per Peserta (IDR)</label>
-                <input
-                  type="number"
-                  min={0}
-                  value={form.commissionRate}
-                  onChange={(e) => setForm({ ...form, commissionRate: Number(e.target.value) })}
-                  className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 font-mono-tabular"
-                />
-              </div>
-
-              <div>
-                <label className="block font-medium text-slate-700 dark:text-slate-300 mb-1">Info Rekening Komisi</label>
-                <input
-                  type="text"
-                  maxLength={120}
-                  value={form.bankInfo}
-                  onChange={(e) => setForm({ ...form, bankInfo: e.target.value })}
-                  placeholder="BCA 12345678 a.n ..."
-                  className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2"
-                />
-              </div>
-
-              <div>
-                <label className="block font-medium text-slate-700 dark:text-slate-300 mb-1">Status</label>
-                <select
-                  value={form.status}
-                  onChange={(e) => setForm({ ...form, status: e.target.value as 'aktif' | 'nonaktif' })}
-                  className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2"
-                >
-                  <option value="aktif">Aktif</option>
-                  <option value="nonaktif">Nonaktif</option>
-                </select>
-              </div>
-
-              <div className="sm:col-span-2">
-                <label className="block font-medium text-slate-700 dark:text-slate-300 mb-1">Catatan</label>
-                <textarea
-                  rows={2}
-                  maxLength={300}
-                  value={form.notes}
-                  onChange={(e) => setForm({ ...form, notes: e.target.value })}
-                  className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2"
-                />
-              </div>
-
-              <div className="sm:col-span-2 flex justify-end gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
-                <button type="button" onClick={() => setModalOpen(false)} className="rounded-lg border border-slate-200 dark:border-slate-700 px-4 py-2 font-medium">
-                  Batal
-                </button>
-                <button type="submit" disabled={saving} className="rounded-lg bg-blue-700 hover:bg-blue-800 disabled:opacity-50 px-4 py-2 font-semibold text-white">
-                  {saving ? 'Menyimpan...' : 'Simpan Sponsor'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
     </div>
   );
 };

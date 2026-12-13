@@ -42,29 +42,29 @@ export const CashflowBarChart: React.FC<CashflowChartProps> = ({ transactions })
   );
 
   return (
-    <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
+    <div className="rounded-xl border border-graphite-200 dark:border-graphite-800 bg-white dark:bg-graphite-900 p-5">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+          <h3 className="text-sm font-semibold text-graphite-900 dark:text-graphite-100">
             Arus Kas Bulanan Real-Time
           </h3>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
+          <p className="text-xs text-graphite-500 dark:text-graphite-400">
             Perbandingan pemasukan dan pengeluaran operasional per bulan
           </p>
         </div>
-        <div className="flex items-center gap-4 text-xs text-slate-600 dark:text-slate-300">
+        <div className="flex items-center gap-4 text-xs text-graphite-600 dark:text-graphite-300">
           <span className="inline-flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-sm bg-blue-600" />
+            <span className="w-2.5 h-2.5 rounded-xs bg-petrol-600 dark:bg-petrol-500" />
             Pemasukan
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-sm bg-amber-500" />
+            <span className="w-2.5 h-2.5 rounded-xs bg-amber-500" />
             Pengeluaran
           </span>
         </div>
       </div>
 
-      <div className="mt-6 h-52 flex items-end gap-4 sm:gap-6 px-2 pt-6 border-b border-slate-200 dark:border-slate-800">
+      <div className="mt-6 h-52 flex items-end gap-4 sm:gap-6 px-2 pt-6 border-b border-graphite-200 dark:border-graphite-800">
         {monthlyData.map((d, idx) => {
           const incPct = Math.max(4, Math.round((d.income / maxVal) * 100));
           const expPct = Math.max(4, Math.round((d.expense / maxVal) * 100));
@@ -76,25 +76,25 @@ export const CashflowBarChart: React.FC<CashflowChartProps> = ({ transactions })
               className="relative flex-1 flex flex-col items-center h-full justify-end group"
             >
               {hoveredIdx === idx && (
-                <div className="absolute -top-2 z-10 -translate-y-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-900 dark:bg-slate-800 px-3 py-2 text-xs text-white shadow-lg whitespace-nowrap">
+                <div className="absolute -top-2 z-10 -translate-y-full rounded-lg border border-graphite-700 bg-graphite-900 dark:bg-graphite-800 px-3 py-2 text-xs text-white shadow-sm whitespace-nowrap">
                   <div className="font-semibold">{d.label}</div>
-                  <div className="text-blue-300 font-mono-tabular">Masuk: {formatIDR(d.income)}</div>
+                  <div className="text-petrol-300 font-mono-tabular">Masuk: {formatIDR(d.income)}</div>
                   <div className="text-amber-300 font-mono-tabular">Keluar: {formatIDR(d.expense)}</div>
                 </div>
               )}
               <div className="w-full flex items-end justify-center gap-1.5 h-40">
                 <div
                   style={{ height: `${d.income === 0 ? 3 : incPct}%` }}
-                  className="w-full max-w-[26px] rounded-t-md bg-blue-600 dark:bg-blue-500 transition-all duration-200 group-hover:bg-blue-700"
+                  className="w-full max-w-[26px] rounded-t-sm bg-petrol-600 dark:bg-petrol-500 transition-all duration-200 group-hover:bg-petrol-700 dark:group-hover:bg-petrol-400"
                   title={`Pemasukan: ${formatIDR(d.income)}`}
                 />
                 <div
                   style={{ height: `${d.expense === 0 ? 3 : expPct}%` }}
-                  className="w-full max-w-[26px] rounded-t-md bg-amber-500 dark:bg-amber-400 transition-all duration-200 group-hover:bg-amber-600"
+                  className="w-full max-w-[26px] rounded-t-sm bg-amber-500 dark:bg-amber-400 transition-all duration-200 group-hover:bg-amber-600"
                   title={`Pengeluaran: ${formatIDR(d.expense)}`}
                 />
               </div>
-              <span className="mt-2 pb-1 text-[11px] font-mono-tabular text-slate-500 dark:text-slate-400">
+              <span className="mt-2 pb-1 text-[11px] font-mono-tabular text-graphite-500 dark:text-graphite-400">
                 {d.label}
               </span>
             </div>
@@ -102,7 +102,7 @@ export const CashflowBarChart: React.FC<CashflowChartProps> = ({ transactions })
         })}
       </div>
 
-      <div className="mt-3 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 font-mono-tabular">
+      <div className="mt-3 flex items-center justify-between text-xs text-graphite-500 dark:text-graphite-400 font-mono-tabular">
         <span>Skala maks: {formatCompactIDR(maxVal)}</span>
         <span>{transactions.length} transaksi tercatat</span>
       </div>
@@ -130,16 +130,16 @@ export const CountryDistributionChart: React.FC<CountryChartProps> = ({ candidat
   const maxCount = Math.max(1, ...rows.map((r) => r.count));
 
   return (
-    <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
-      <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+    <div className="rounded-xl border border-graphite-200 dark:border-graphite-800 bg-white dark:bg-graphite-900 p-5">
+      <h3 className="text-sm font-semibold text-graphite-900 dark:text-graphite-100">
         Sebaran Negara Penempatan
       </h3>
-      <p className="text-xs text-slate-500 dark:text-slate-400">
+      <p className="text-xs text-graphite-500 dark:text-graphite-400">
         Distribusi peserta aktif berdasarkan negara tujuan kerja
       </p>
 
       {rows.length === 0 ? (
-        <div className="mt-8 py-10 text-center text-xs text-slate-500 dark:text-slate-400">
+        <div className="mt-8 py-10 text-center text-xs text-graphite-500 dark:text-graphite-400">
           Belum ada data peserta untuk ditampilkan.
         </div>
       ) : (
@@ -149,15 +149,15 @@ export const CountryDistributionChart: React.FC<CountryChartProps> = ({ candidat
             return (
               <div key={row.country}>
                 <div className="flex items-center justify-between text-xs mb-1">
-                  <span className="font-medium text-slate-800 dark:text-slate-200">{row.country}</span>
-                  <span className="font-mono-tabular text-slate-600 dark:text-slate-400">
+                  <span className="font-medium text-graphite-800 dark:text-graphite-200">{row.country}</span>
+                  <span className="font-mono-tabular text-graphite-600 dark:text-graphite-400">
                     {row.count} peserta · {row.departed} berangkat
                   </span>
                 </div>
-                <div className="h-2.5 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                <div className="h-2 w-full rounded-sm bg-graphite-100 dark:bg-graphite-800 overflow-hidden">
                   <div
                     style={{ width: `${pct}%` }}
-                    className="h-full rounded-full bg-blue-600 dark:bg-blue-500 transition-all duration-300"
+                    className="h-full rounded-sm bg-petrol-600 dark:bg-petrol-500 transition-all duration-300"
                   />
                 </div>
               </div>
@@ -185,11 +185,11 @@ export const StagePipelineChart: React.FC<StageChartProps> = ({ candidates }) =>
   const maxCount = Math.max(1, ...stageStats.map((s) => s.count));
 
   return (
-    <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
-      <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+    <div className="rounded-xl border border-graphite-200 dark:border-graphite-800 bg-white dark:bg-graphite-900 p-5">
+      <h3 className="text-sm font-semibold text-graphite-900 dark:text-graphite-100">
         Pipeline Penyaluran Peserta
       </h3>
-      <p className="text-xs text-slate-500 dark:text-slate-400">
+      <p className="text-xs text-graphite-500 dark:text-graphite-400">
         Progres kandidat dari registrasi administrasi hingga keberangkatan
       </p>
 
@@ -198,20 +198,20 @@ export const StagePipelineChart: React.FC<StageChartProps> = ({ candidates }) =>
           const pct = Math.round((item.count / maxCount) * 100);
           return (
             <div key={item.stage} className="grid grid-cols-12 items-center gap-3 text-xs">
-              <div className="col-span-5 sm:col-span-4 truncate text-slate-700 dark:text-slate-300">
+              <div className="col-span-5 sm:col-span-4 truncate text-graphite-700 dark:text-graphite-300">
                 {item.label}
               </div>
-              <div className="col-span-5 sm:col-span-6 h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+              <div className="col-span-5 sm:col-span-6 h-2 rounded-sm bg-graphite-100 dark:bg-graphite-800 overflow-hidden">
                 <div
                   style={{ width: `${item.count === 0 ? 0 : Math.max(6, pct)}%` }}
-                  className={`h-full rounded-full ${
+                  className={`h-full rounded-sm ${
                     item.stage === 'berangkat'
                       ? 'bg-emerald-600 dark:bg-emerald-500'
-                      : 'bg-indigo-600 dark:bg-indigo-500'
+                      : 'bg-petrol-600 dark:bg-petrol-500'
                   }`}
                 />
               </div>
-              <div className="col-span-2 text-right font-mono-tabular font-semibold text-slate-900 dark:text-slate-100">
+              <div className="col-span-2 text-right font-mono-tabular font-semibold text-graphite-900 dark:text-graphite-100">
                 {item.count}
               </div>
             </div>
@@ -228,16 +228,16 @@ interface MarketingChartProps {
 
 export const CampaignConversionChart: React.FC<MarketingChartProps> = ({ campaigns }) => {
   return (
-    <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
-      <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+    <div className="rounded-xl border border-graphite-200 dark:border-graphite-800 bg-white dark:bg-graphite-900 p-5">
+      <h3 className="text-sm font-semibold text-graphite-900 dark:text-graphite-100">
         Performa Konversi Kampanye Rekrutmen
       </h3>
-      <p className="text-xs text-slate-500 dark:text-slate-400">
+      <p className="text-xs text-graphite-500 dark:text-graphite-400">
         Rasio prospek (leads) terhadap pendaftar resmi per kampanye aktif
       </p>
 
       {campaigns.length === 0 ? (
-        <div className="mt-6 py-8 text-center text-xs text-slate-500 dark:text-slate-400">
+        <div className="mt-6 py-8 text-center text-xs text-graphite-500 dark:text-graphite-400">
           Belum ada kampanye marketing yang tercatat.
         </div>
       ) : (
@@ -247,17 +247,17 @@ export const CampaignConversionChart: React.FC<MarketingChartProps> = ({ campaig
             return (
               <div key={camp.id} className="space-y-1.5">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="font-medium text-slate-800 dark:text-slate-200 truncate max-w-[65%]">
+                  <span className="font-medium text-graphite-800 dark:text-graphite-200 truncate max-w-[65%]">
                     {camp.title} ({camp.targetCountry})
                   </span>
-                  <span className="font-mono-tabular text-slate-600 dark:text-slate-400">
+                  <span className="font-mono-tabular text-graphite-600 dark:text-graphite-400">
                     {camp.convertedCount}/{camp.leadsCount} ({rate}%)
                   </span>
                 </div>
-                <div className="h-2 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                <div className="h-2 w-full rounded-sm bg-graphite-100 dark:bg-graphite-800 overflow-hidden">
                   <div
                     style={{ width: `${Math.min(100, rate)}%` }}
-                    className="h-full rounded-full bg-emerald-600 dark:bg-emerald-500"
+                    className="h-full rounded-sm bg-petrol-600 dark:bg-petrol-500"
                   />
                 </div>
               </div>

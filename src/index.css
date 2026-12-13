@@ -1,9 +1,40 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
+@theme {
+  --color-graphite-50: #F5F6F5;
+  --color-graphite-100: #EBEEED;
+  --color-graphite-200: #D8DCDD;
+  --color-graphite-300: #BFC6C7;
+  --color-graphite-400: #8B9496;
+  --color-graphite-500: #636C6E;
+  --color-graphite-600: #4A5254;
+  --color-graphite-700: #343A3C;
+  --color-graphite-800: #232729;
+  --color-graphite-900: #181B1D;
+  --color-graphite-950: #101214;
+
+  --color-petrol-50: #EEF5F6;
+  --color-petrol-100: #D7E7E9;
+  --color-petrol-200: #B2D1D5;
+  --color-petrol-300: #80B3BA;
+  --color-petrol-400: #4D929C;
+  --color-petrol-500: #2C737E;
+  --color-petrol-600: #1B5A64;
+  --color-petrol-700: #144850;
+  --color-petrol-800: #0F3940;
+  --color-petrol-900: #0B2B31;
+  --color-petrol-950: #061A1E;
+}
+
 @layer base {
   body {
     font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    letter-spacing: -0.005em;
+  }
+
+  h1, h2, h3 {
+    text-wrap: balance;
   }
 
   .font-mono-tabular {

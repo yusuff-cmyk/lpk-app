@@ -226,21 +226,21 @@ export const AttendanceSelfieGate: React.FC<AttendanceSelfieGateProps> = ({
   const divisionLabel = activeRole?.division || profile?.division || 'Internal LPK';
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col">
+    <div className="min-h-screen bg-graphite-50 dark:bg-graphite-950 text-graphite-900 dark:text-graphite-100 flex flex-col">
       {/* Top Bar */}
-      <header className="h-16 px-4 sm:px-8 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex items-center justify-between gap-4">
+      <header className="h-16 px-4 sm:px-8 border-b border-graphite-200 dark:border-graphite-800 bg-white dark:bg-graphite-900 flex items-center justify-between gap-4">
         <div className="flex items-center gap-2.5 whitespace-nowrap shrink-0">
-          <div className="w-8 h-8 rounded-lg bg-blue-700 flex items-center justify-center text-white shrink-0">
+          <div className="w-8 h-8 rounded-lg bg-petrol-700 dark:bg-petrol-600 flex items-center justify-center text-white shrink-0">
             <Globe2 className="w-4 h-4" />
           </div>
-          <span className="text-sm font-bold tracking-tight">LPK NusaGlobal</span>
+          <span className="text-sm font-semibold tracking-tight">LPK NusaGlobal</span>
         </div>
 
         <div className="flex items-center gap-2.5 shrink-0">
           <button
             type="button"
             onClick={onToggleTheme}
-            className="p-2 rounded-lg border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+            className="p-2 rounded-lg border border-graphite-200 dark:border-graphite-800 text-graphite-600 dark:text-graphite-300 hover:bg-graphite-100 dark:hover:bg-graphite-800 transition-colors"
             aria-label="Ganti mode terang atau gelap"
           >
             {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
@@ -248,7 +248,7 @@ export const AttendanceSelfieGate: React.FC<AttendanceSelfieGateProps> = ({
           <button
             type="button"
             onClick={logout}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-graphite-200 dark:border-graphite-700 px-3 py-2 text-xs font-medium text-graphite-700 dark:text-graphite-200 hover:bg-graphite-100 dark:hover:bg-graphite-800 transition-colors whitespace-nowrap"
           >
             <LogOut className="w-3.5 h-3.5" />
             Keluar Akun
@@ -259,40 +259,40 @@ export const AttendanceSelfieGate: React.FC<AttendanceSelfieGateProps> = ({
       <main className="flex-1 flex items-center justify-center p-4 sm:p-8">
         <div className="w-full max-w-4xl grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
           {/* Left Info Panel */}
-          <div className="lg:col-span-5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 flex flex-col justify-between gap-6">
+          <div className="lg:col-span-5 rounded-xl border border-graphite-200 dark:border-graphite-800 bg-white dark:bg-graphite-900 p-6 flex flex-col justify-between gap-6">
             <div className="space-y-4">
-              <div className="text-xs font-medium text-blue-700 dark:text-blue-400">
+              <div className="text-xs font-semibold text-petrol-700 dark:text-petrol-400">
                 Verifikasi Kehadiran Harian
               </div>
-              <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
+              <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-graphite-900 dark:text-graphite-100">
                 Absensi Selfie Masuk Portal
               </h1>
-              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+              <p className="text-xs sm:text-sm text-graphite-600 dark:text-graphite-300 leading-relaxed">
                 Sesuai kebijakan sesi kerja internal LPK, verifikasi selfie diperlukan satu kali pada awal masuk di setiap hari kalender. Jika Anda logout lalu masuk kembali pada tanggal yang sama, portal langsung terbuka tanpa verifikasi ulang.
               </p>
 
-              <div className="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-2.5 text-xs">
+              <div className="pt-4 border-t border-graphite-200 dark:border-graphite-800 space-y-2.5 text-xs">
                 <div className="flex items-center justify-between gap-3">
-                  <span className="text-slate-500 dark:text-slate-400">Karyawan</span>
-                  <span className="font-semibold text-slate-900 dark:text-slate-100 text-right truncate">
+                  <span className="text-graphite-500 dark:text-graphite-400">Karyawan</span>
+                  <span className="font-semibold text-graphite-900 dark:text-graphite-100 text-right truncate">
                     {staffName}
                   </span>
                 </div>
                 <div className="flex items-center justify-between gap-3">
-                  <span className="text-slate-500 dark:text-slate-400">Role & Divisi</span>
-                  <span className="font-medium text-slate-800 dark:text-slate-200 text-right">
+                  <span className="text-graphite-500 dark:text-graphite-400">Role & Divisi</span>
+                  <span className="font-medium text-graphite-800 dark:text-graphite-200 text-right">
                     {roleLabel} · {divisionLabel}
                   </span>
                 </div>
                 <div className="flex items-center justify-between gap-3">
-                  <span className="text-slate-500 dark:text-slate-400">Tanggal Absen</span>
-                  <span className="font-medium text-slate-800 dark:text-slate-200 text-right">
+                  <span className="text-graphite-500 dark:text-graphite-400">Tanggal Absen</span>
+                  <span className="font-medium text-graphite-800 dark:text-graphite-200 text-right">
                     {formattedDate}
                   </span>
                 </div>
                 <div className="flex items-center justify-between gap-3">
-                  <span className="text-slate-500 dark:text-slate-400">Jam Lokal</span>
-                  <span className="inline-flex items-center gap-1.5 font-mono-tabular font-semibold text-blue-700 dark:text-blue-400">
+                  <span className="text-graphite-500 dark:text-graphite-400">Jam Lokal</span>
+                  <span className="inline-flex items-center gap-1.5 font-mono-tabular font-semibold text-petrol-700 dark:text-petrol-400">
                     <Clock className="w-3.5 h-3.5" />
                     {nowClock}
                   </span>
@@ -300,7 +300,7 @@ export const AttendanceSelfieGate: React.FC<AttendanceSelfieGateProps> = ({
               </div>
             </div>
 
-            <div className="pt-4 border-t border-slate-200 dark:border-slate-800 text-[11px] text-slate-500 dark:text-slate-400">
+            <div className="pt-4 border-t border-graphite-200 dark:border-graphite-800 text-[11px] text-graphite-500 dark:text-graphite-400">
               Pastikan wajah terlihat jelas di dalam bingkai kamera sebelum menekan tombol konfirmasi kehadiran.
             </div>
           </div>
@@ -308,18 +308,18 @@ export const AttendanceSelfieGate: React.FC<AttendanceSelfieGateProps> = ({
           {/* Right Selfie Capture Panel */}
           <form
             onSubmit={handleConfirmAttendance}
-            className="lg:col-span-7 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 flex flex-col justify-between gap-5"
+            className="lg:col-span-7 rounded-xl border border-graphite-200 dark:border-graphite-800 bg-white dark:bg-graphite-900 p-6 flex flex-col justify-between gap-5"
           >
             <div className="space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                <span className="text-sm font-semibold text-graphite-900 dark:text-graphite-100">
                   {capturedSelfie ? 'Pratinjau Selfie Kehadiran' : 'Kamera Selfie Langsung'}
                 </span>
                 {!capturedSelfie && devices.length > 1 && (
                   <select
                     value={selectedDeviceId}
                     onChange={(e) => setSelectedDeviceId(e.target.value)}
-                    className="rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-1.5 text-xs text-slate-900 dark:text-slate-100 max-w-[210px]"
+                    className="rounded-lg border border-graphite-200 dark:border-graphite-700 bg-graphite-50 dark:bg-graphite-800 px-2.5 py-1.5 text-xs text-graphite-900 dark:text-graphite-100 max-w-[210px]"
                   >
                     <option value="">Kamera Depan Default</option>
                     {devices.map((dev, idx) => (
@@ -332,7 +332,7 @@ export const AttendanceSelfieGate: React.FC<AttendanceSelfieGateProps> = ({
               </div>
 
               {/* Camera Viewport / Preview */}
-              <div className="relative aspect-[4/3] w-full rounded-xl overflow-hidden bg-slate-950 border border-slate-200 dark:border-slate-800 flex items-center justify-center">
+              <div className="relative aspect-[4/3] w-full rounded-xl overflow-hidden bg-graphite-950 border border-graphite-200 dark:border-graphite-800 flex items-center justify-center">
                 {capturedSelfie ? (
                   <img
                     src={capturedSelfie}
@@ -346,7 +346,7 @@ export const AttendanceSelfieGate: React.FC<AttendanceSelfieGateProps> = ({
                       <button
                         type="button"
                         onClick={startCamera}
-                        className="inline-flex items-center gap-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 px-3 py-2 text-xs font-medium text-white"
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-graphite-800 hover:bg-graphite-700 px-3 py-2 text-xs font-medium text-white"
                       >
                         <RefreshCw className="w-3.5 h-3.5" />
                         Muat Ulang Kamera
@@ -354,7 +354,7 @@ export const AttendanceSelfieGate: React.FC<AttendanceSelfieGateProps> = ({
                       <button
                         type="button"
                         onClick={() => fileFallbackRef.current?.click()}
-                        className="inline-flex items-center gap-1.5 rounded-lg bg-blue-700 hover:bg-blue-800 px-3 py-2 text-xs font-semibold text-white"
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-petrol-700 hover:bg-petrol-800 dark:bg-petrol-600 dark:hover:bg-petrol-500 px-3 py-2 text-xs font-semibold text-white"
                       >
                         <Upload className="w-3.5 h-3.5" />
                         Kamera Perangkat
@@ -394,10 +394,10 @@ export const AttendanceSelfieGate: React.FC<AttendanceSelfieGateProps> = ({
               {/* Optional Attendance Note */}
               <div className="space-y-2">
                 <div className="flex items-center justify-between gap-2">
-                  <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                  <label className="text-xs font-medium text-graphite-700 dark:text-graphite-300">
                     Keterangan Lokasi / Aktivitas Kerja
                   </label>
-                  <span className="text-[11px] text-slate-400 font-mono-tabular">
+                  <span className="text-[11px] text-graphite-400 font-mono-tabular">
                     {notes.length}/{FIELD_LIMITS.ATTENDANCE_NOTES_MAX}
                   </span>
                 </div>
@@ -409,8 +409,8 @@ export const AttendanceSelfieGate: React.FC<AttendanceSelfieGateProps> = ({
                       onClick={() => setNotes(preset)}
                       className={`px-2.5 py-1 rounded-md text-[11px] font-medium border transition-colors ${
                         notes === preset
-                          ? 'bg-blue-700 border-blue-700 text-white'
-                          : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700'
+                          ? 'bg-petrol-700 border-petrol-700 dark:bg-petrol-600 dark:border-petrol-600 text-white'
+                          : 'border-graphite-200 dark:border-graphite-700 bg-graphite-50 dark:bg-graphite-800 text-graphite-600 dark:text-graphite-300 hover:bg-graphite-100 dark:hover:bg-graphite-700'
                       }`}
                     >
                       {preset}
@@ -423,7 +423,7 @@ export const AttendanceSelfieGate: React.FC<AttendanceSelfieGateProps> = ({
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   placeholder="Contoh: Hadir di Kantor Pusat / Tugas Lapangan"
-                  className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs text-slate-900 dark:text-slate-100"
+                  className="w-full rounded-lg border border-graphite-200 dark:border-graphite-700 bg-graphite-50 dark:bg-graphite-800 px-3 py-2 text-xs text-graphite-900 dark:text-graphite-100"
                 />
               </div>
 
@@ -435,13 +435,13 @@ export const AttendanceSelfieGate: React.FC<AttendanceSelfieGateProps> = ({
             </div>
 
             {/* Action Buttons */}
-            <div className="pt-3 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+            <div className="pt-3 border-t border-graphite-200 dark:border-graphite-800 flex flex-wrap items-center justify-between gap-3">
               {!capturedSelfie ? (
                 <>
                   <button
                     type="button"
                     onClick={() => fileFallbackRef.current?.click()}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-slate-700 px-3.5 py-2.5 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-graphite-200 dark:border-graphite-700 px-3.5 py-2.5 text-xs font-medium text-graphite-700 dark:text-graphite-200 hover:bg-graphite-100 dark:hover:bg-graphite-800"
                   >
                     <Upload className="w-3.5 h-3.5" />
                     Kamera Perangkat
@@ -450,7 +450,7 @@ export const AttendanceSelfieGate: React.FC<AttendanceSelfieGateProps> = ({
                     type="button"
                     disabled={!cameraActive}
                     onClick={handleCaptureSelfie}
-                    className="inline-flex items-center gap-2 rounded-lg bg-blue-700 hover:bg-blue-800 disabled:opacity-50 px-5 py-2.5 text-xs font-semibold text-white transition-colors"
+                    className="inline-flex items-center gap-2 rounded-lg bg-petrol-700 hover:bg-petrol-800 dark:bg-petrol-600 dark:hover:bg-petrol-500 disabled:opacity-50 px-5 py-2.5 text-xs font-semibold text-white transition-colors"
                   >
                     <Camera className="w-4 h-4" />
                     Ambil Foto Selfie
@@ -465,7 +465,7 @@ export const AttendanceSelfieGate: React.FC<AttendanceSelfieGateProps> = ({
                       setSubmitError(null);
                       setCapturedSelfie(null);
                     }}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-slate-700 px-4 py-2.5 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-50"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-graphite-200 dark:border-graphite-700 px-4 py-2.5 text-xs font-medium text-graphite-700 dark:text-graphite-200 hover:bg-graphite-100 dark:hover:bg-graphite-800 disabled:opacity-50"
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
                     Foto Ulang

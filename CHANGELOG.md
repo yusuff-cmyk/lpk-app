@@ -2,6 +2,39 @@
 
 Seluruh perubahan penting pada aplikasi **LPK NusaGlobal ERP** dicatat di dokumen ini.
 
+## [1.5.7] — Pembaruan Nuansa UI Graphite & Petrol (Kalem & Anti-AI Slop)
+
+### Diubah
+- **Palet Warna Graphite & Petrol (`src/index.css`, `index.html`, `vite.config.ts`, `public/icon.svg`)**:
+  - Mendefinisikan skala warna netral **Graphite** (`#F5F6F5`–`#101214`) dan aksen **Petrol** (`#EEF5F6`–`#061A1E`) di Tailwind CSS v4 untuk tampilan kerja yang lebih kalem, minim silau, dan nyaman di mode terang maupun gelap.
+  - Menyesuaikan warna tema PWA, `manifest`, ikon aplikasi, serta warna QR Code login agar selaras dengan identitas **Graphite & Petrol**.
+- **Penyempurnaan Detail Antarmuka di Seluruh Modul**:
+  - Menenangkan sorotan navigasi sidebar aktif menggunakan aksen Petrol lembut dengan garis tepi tipis, merapikan kerataan tipografi judul (`text-balance`), serta mengganti ikon dekoratif `Sparkles` dengan `ScanLine`.
+  - Menghilangkan skeleton berdenyut (`animate-pulse`), melembutkan bayangan modal (`shadow-md`), dan mengganti bilah progres `rounded-full` menjadi `rounded-sm` yang tegas (tetap mempertahankan bingkai oval pada kamera selfie & pas foto).
+
+## [1.5.6] — Validasi Syarat Tambahan Pendaftaran (BNSP, Psiko Test & MCU Lengkap Tahap Akhir)
+
+### Ditambahkan & Diperketat
+- **Syarat Tambahan Pendaftaran Peserta (`src/types/lpk.ts`, `CandidatesView.tsx`, `firebase-blueprint.json`, `firestore.rules`)**:
+  - **Sertifikasi BNSP / Keahlian**: Pencatatan status (`Belum Dilengkapi`, `Sedang Diproses`, `Terpenuhi / Lulus`, `Tidak Lolos`) beserta nomor sertifikat BNSP / lembaga keahlian.
+  - **Psiko Test**: Pencatatan status kelulusan Psiko Test beserta skor penilaian (0–100).
+  - **Gerbang Validasi Admin**: Keputusan `Lolos Verifikasi` kini memvalidasi bahwa status BNSP dan Psiko Test tidak berada pada kondisi `Belum Dilengkapi` atau `Tidak Lolos`.
+- **Validasi Tahap Akhir — MCU Lengkap (`CandidatesView.tsx`, `firestore.rules`)**:
+  - Pencatatan status **MCU Lengkap** (`Belum MCU Lengkap`, `Jadwal / Proses Klinik`, `Fit Lengkap (Siap Berangkat)`, `Perlu Tindak Lanjut`, `Tidak Fit`), tanggal pemeriksaan, dan nama Klinik / RS pemeriksa.
+  - Penegakan di UI dan aturan keamanan Firestore bahwa peserta tidak dapat dipindahkan ke tahap akhir **Berangkat** sebelum status MCU Lengkap dinyatakan **Fit Lengkap**.
+- **Scan Dokumen & Ekspor Laporan (`CANDIDATE_DOC_TYPES`, `exportUtils.ts`, `sampleData.ts`)**:
+  - Menambahkan jenis dokumen **Sertifikat BNSP / Keahlian**, **Hasil Psiko Test**, dan **Hasil MCU Lengkap** pada pemindai & lampiran berkas peserta.
+  - Memperbarui kolom rekapitulasi peserta pada ekspor Excel (`.xlsx`) dan PDF.
+
+## [1.5.5] — Hybrid Backup (Google Drive & Lokal) + Izin RBAC Backup
+
+### Ditambahkan
+- **Modul Hybrid Backup (`src/components/views/BackupView.tsx`, `src/lib/backupService.ts`, `src/lib/googleDriveBackup.ts`)**:
+  - **Backup Online ke Google Drive**: Integrasi OAuth sisi klien (`drive.file`) dengan penyimpanan token di memori saja, manajemen folder otomatis `LPK NusaGlobal Backups`, unggah snapshot data ERP, daftar riwayat file backup, unduh ulang dari Drive, serta hapus file dengan modal konfirmasi eksplisit.
+  - **Unduh Backup Lokal (`.json`)**: Pencadangan selektif per modul (Peserta, Scan Dokumen, Sponsor, Invoice, Transaksi Kas, Kategori Kas, Marketing, Role/Divisi, Absensi, Log Aktivitas, dan Akun Staf untuk Manajer) ke file `.json` terstruktur beserta fitur **Verifikasi File Backup Lokal**.
+- **Izin RBAC Hybrid Backup (`src/types/lpk.ts`, `RolesUsersView.tsx`, `firestore.rules`, `App.tsx`)**:
+  - Menambahkan izin `manage_backup` (**Hybrid Backup (Drive & Lokal)**) ke daftar konfigurasi RBAC role/divisi dan aturan keamanan Firestore untuk akses baca koleksi operasional yang diperlukan.
+
 ## [1.5.4] — QR Code Install Aplikasi Mobile (PWA) pada Halaman Login
 
 ### Ditambahkan

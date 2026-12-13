@@ -39,15 +39,15 @@ export const PaginationBar: React.FC<PaginationBarProps> = ({
   }
 
   return (
-    <div className="px-4 py-3 border-t border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-      <div className="flex flex-wrap items-center gap-3 text-slate-600 dark:text-slate-400">
+    <div className="px-4 py-3 border-t border-graphite-200 dark:border-graphite-800 bg-graphite-50/60 dark:bg-graphite-900/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+      <div className="flex flex-wrap items-center gap-3 text-graphite-600 dark:text-graphite-400">
         <span>
           Menampilkan{' '}
-          <strong className="font-mono-tabular text-slate-900 dark:text-slate-100">
+          <strong className="font-mono-tabular text-graphite-900 dark:text-graphite-100">
             {startIdx}–{endIdx}
           </strong>{' '}
           dari{' '}
-          <strong className="font-mono-tabular text-slate-900 dark:text-slate-100">
+          <strong className="font-mono-tabular text-graphite-900 dark:text-graphite-100">
             {totalItems}
           </strong>{' '}
           {itemLabel}
@@ -59,7 +59,7 @@ export const PaginationBar: React.FC<PaginationBarProps> = ({
             value={pageSize}
             onChange={(e) => onPageSizeChange(Number(e.target.value))}
             aria-label="Jumlah baris per halaman"
-            className="rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2 py-1 text-xs font-mono-tabular text-slate-800 dark:text-slate-100"
+            className="rounded-md border border-graphite-200 dark:border-graphite-700 bg-white dark:bg-graphite-800 px-2 py-1 text-xs font-mono-tabular text-graphite-800 dark:text-graphite-100"
           >
             {pageSizeOptions.map((opt) => (
               <option key={opt} value={opt}>
@@ -76,7 +76,7 @@ export const PaginationBar: React.FC<PaginationBarProps> = ({
           disabled={safePage <= 1}
           onClick={() => onPageChange(safePage - 1)}
           aria-label="Halaman sebelumnya"
-          className="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-40 disabled:pointer-events-none"
+          className="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-graphite-200 dark:border-graphite-700 bg-white dark:bg-graphite-800 text-graphite-700 dark:text-graphite-200 hover:bg-graphite-100 dark:hover:bg-graphite-700 disabled:opacity-40 disabled:pointer-events-none"
         >
           <ChevronLeft className="w-4 h-4" />
         </button>
@@ -89,8 +89,8 @@ export const PaginationBar: React.FC<PaginationBarProps> = ({
               onClick={() => onPageChange(item)}
               className={`inline-flex items-center justify-center min-w-8 h-8 px-2 rounded-lg border text-xs font-mono-tabular font-medium transition-colors ${
                 item === safePage
-                  ? 'border-blue-700 bg-blue-700 text-white'
-                  : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700'
+                  ? 'border-petrol-700 bg-petrol-700 dark:border-petrol-600 dark:bg-petrol-600 text-white'
+                  : 'border-graphite-200 dark:border-graphite-700 bg-white dark:bg-graphite-800 text-graphite-700 dark:text-graphite-200 hover:bg-graphite-100 dark:hover:bg-graphite-700'
               }`}
             >
               {item}
@@ -98,7 +98,7 @@ export const PaginationBar: React.FC<PaginationBarProps> = ({
           ) : (
             <span
               key={item}
-              className="px-1.5 text-slate-400 dark:text-slate-500 select-none"
+              className="px-1.5 text-graphite-400 dark:text-graphite-500 select-none"
             >
               ...
             </span>
@@ -110,7 +110,7 @@ export const PaginationBar: React.FC<PaginationBarProps> = ({
           disabled={safePage >= totalPages}
           onClick={() => onPageChange(safePage + 1)}
           aria-label="Halaman berikutnya"
-          className="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-40 disabled:pointer-events-none"
+          className="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-graphite-200 dark:border-graphite-700 bg-white dark:bg-graphite-800 text-graphite-700 dark:text-graphite-200 hover:bg-graphite-100 dark:hover:bg-graphite-700 disabled:opacity-40 disabled:pointer-events-none"
         >
           <ChevronRight className="w-4 h-4" />
         </button>

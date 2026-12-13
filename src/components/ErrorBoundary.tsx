@@ -37,21 +37,21 @@ export class ErrorBoundary extends Component<Props, State> {
       }
 
       return (
-        <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-950 p-6">
-          <div className="max-w-lg w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-8">
+        <div className="min-h-screen flex items-center justify-center bg-graphite-50 dark:bg-graphite-950 p-6">
+          <div className="max-w-lg w-full rounded-xl border border-graphite-200 dark:border-graphite-800 bg-white dark:bg-graphite-900 p-8">
             <div className="flex items-center gap-3 text-red-600 dark:text-red-400">
               <AlertTriangle className="w-6 h-6 shrink-0" />
-              <h1 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
+              <h1 className="text-lg font-semibold text-graphite-900 dark:text-graphite-100">
                 Terjadi Kendala Sistem
               </h1>
             </div>
-            <p className="mt-3 text-sm text-slate-600 dark:text-slate-300 leading-relaxed break-words">
+            <p className="mt-3 text-sm text-graphite-600 dark:text-graphite-300 leading-relaxed break-words">
               {parsedMsg || 'Aplikasi mengalami kesalahan tak terduga.'}
             </p>
             <button
               type="button"
               onClick={() => window.location.reload()}
-              className="mt-6 inline-flex items-center gap-2 rounded-lg bg-blue-700 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800 transition-colors"
+              className="mt-6 inline-flex items-center gap-2 rounded-lg bg-petrol-700 hover:bg-petrol-800 dark:bg-petrol-600 dark:hover:bg-petrol-500 px-4 py-2 text-sm font-medium text-white transition-colors"
             >
               <RefreshCw className="w-4 h-4" />
               Muat Ulang Aplikasi

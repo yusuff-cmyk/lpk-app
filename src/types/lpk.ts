@@ -13,6 +13,7 @@ export enum Permission {
   MANAGE_USERS = 'manage_users',
   VIEW_ACTIVITY_LOGS = 'view_activity_logs',
   EXPORT_REPORTS = 'export_reports',
+  MANAGE_BACKUP = 'manage_backup',
 }
 
 export const PERMISSION_LABELS: Record<Permission, { label: string; description: string }> = {
@@ -64,6 +65,10 @@ export const PERMISSION_LABELS: Record<Permission, { label: string; description:
     label: 'Ekspor Excel & PDF',
     description: 'Mengunduh laporan keuangan dan rekapitulasi peserta',
   },
+  [Permission.MANAGE_BACKUP]: {
+    label: 'Hybrid Backup (Drive & Lokal)',
+    description: 'Mencadangkan seluruh data ke Google Drive dan mengunduh file backup ke komputer lokal',
+  },
 };
 
 export const TARGET_COUNTRIES = [
@@ -106,6 +111,27 @@ export const MEDICAL_LABELS: Record<MedicalStatus, string> = {
   belum: 'Belum MCU',
   fit: 'Fit / Lulus',
   perlu_tindak_lanjut: 'Perlu Tindak Lanjut',
+};
+
+export const REQUIREMENT_STATUSES = ['belum', 'proses', 'lulus', 'tidak_lulus'] as const;
+export type RequirementCheckStatus = (typeof REQUIREMENT_STATUSES)[number];
+
+export const REQUIREMENT_STATUS_LABELS: Record<RequirementCheckStatus, string> = {
+  belum: 'Belum Dilengkapi',
+  proses: 'Sedang Diproses',
+  lulus: 'Terpenuhi / Lulus',
+  tidak_lulus: 'Tidak Lolos',
+};
+
+export const FINAL_MCU_STATUSES = ['belum', 'proses', 'fit_lengkap', 'perlu_tindak_lanjut', 'unfit'] as const;
+export type FinalMcuStatus = (typeof FINAL_MCU_STATUSES)[number];
+
+export const FINAL_MCU_LABELS: Record<FinalMcuStatus, string> = {
+  belum: 'Belum MCU Lengkap',
+  proses: 'Jadwal / Proses Klinik',
+  fit_lengkap: 'Fit Lengkap (Siap Berangkat)',
+  perlu_tindak_lanjut: 'Perlu Tindak Lanjut',
+  unfit: 'Tidak Fit (Unfit)',
 };
 
 export const ADMIN_VERIFICATION_STATUSES = ['menunggu', 'lolos', 'ditolak'] as const;
@@ -153,6 +179,9 @@ export const CANDIDATE_DOC_TYPES = [
   'Akta Kelahiran',
   'Paspor',
   'SKCK',
+  'Sertifikat BNSP / Keahlian',
+  'Hasil Psiko Test',
+  'Hasil MCU Lengkap',
   'Foto',
   'Lainnya',
 ] as const;
@@ -249,6 +278,13 @@ export interface Candidate {
   adminVerificationNotes?: string;
   adminVerifiedBy?: string;
   adminVerifiedAt?: string;
+  bnspStatus?: RequirementCheckStatus;
+  bnspCertificateNo?: string;
+  psychoTestStatus?: RequirementCheckStatus;
+  psychoTestScore?: number;
+  finalMcuStatus?: FinalMcuStatus;
+  finalMcuDate?: string;
+  finalMcuClinic?: string;
   stage: CandidateStage;
   hrScore: number;
   medicalStatus: MedicalStatus;
@@ -284,6 +320,9 @@ export interface FinancialTransaction {
   id: string;
   type: 'pemasukan' | 'pengeluaran';
   category: string;
+  subCategory?: string;
+  recipientStaffIds?: string[];
+  recipientStaffNames?: string[];
   description: string;
   amount: number;
   date: string;
@@ -324,6 +363,87 @@ export const DEFAULT_CASHFLOW_CATEGORIES: Record<CashflowCategoryType, string[]>
     'Pengeluaran Lainnya',
   ],
 };
+
+export const DEFAULT_EXPENSE_SUBCATEGORIES: Record<string, string[]> = {
+  'Operasional Kantor': [
+    'Listrik, Air & Internet',
+    'Sewa & Pemeliharaan Gedung',
+    'ATK & Perlengkapan Kantor',
+    'Konsumsi & Rapat Internal',
+    'Pajak & Perizinan LPK',
+    'Lainnya',
+  ],
+  'Komisi Sponsor': [
+    'Komisi Pendaftaran Peserta',
+    'Pencairan Komisi Keberangkatan',
+    'Bonus Target Sponsor',
+    'Lainnya',
+  ],
+  'Biaya Pelatihan & Pengajar': [
+    'Honorarium Instruktur / Pengajar',
+    'Modul, Buku & Alat Praktik',
+    'Ujian Kompetensi & Sertifikasi BNSP',
+    'Asesmen & Psiko Test Peserta',
+    'Lainnya',
+  ],
+  'Pengurusan Paspor & Visa': [
+    'Pembuatan / Perpanjangan Paspor',
+    'Pengurusan Visa & Terjemahan Dokumen',
+    'Legalisasi Dokumen & SKCK',
+    'Asuransi & Perlindungan PMI',
+    'Lainnya',
+  ],
+  'Medical Check-Up (MCU)': [
+    'MCU Awal Pra-Pelatihan',
+    'MCU Lengkap Tahap Akhir',
+    'Vaksinasi & Pemeriksaan Tambahan',
+    'Lainnya',
+  ],
+  'Biaya Pemasaran & Iklan': [
+    'Iklan Digital (Meta / TikTok / Google)',
+    'Spanduk, Brosur & Materi Cetak',
+    'Sosialisasi & Rekrutmen Daerah',
+    'Lainnya',
+  ],
+  'Gaji & Tunjangan Staf': [
+    'Gaji Pokok Bulanan',
+    'Tunjangan Transport & Makan',
+    'Lembur & Insentif Kinerja',
+    'THR / Bonus Tahunan',
+    'BPJS Kesehatan & Ketenagakerjaan',
+    'Lainnya',
+  ],
+  'Transportasi & Akomodasi': [
+    'BBM, Tol & Parkir Operasional',
+    'Tiket Perjalanan & Penginapan',
+    'Antar-Jemput Bandara / Asrama',
+    'Konsumsi Asrama Peserta',
+    'Lainnya',
+  ],
+  'Pengeluaran Lainnya': [
+    'Biaya Administrasi Bank',
+    'Biaya Tak Terduga',
+    'Keperluan Sosial & CSR',
+    'Lainnya',
+  ],
+};
+
+export const FALLBACK_EXPENSE_SUBCATEGORIES: string[] = [
+  'Pembayaran Rutin',
+  'Honorarium / Jasa',
+  'Pembelian Perlengkapan',
+  'Reimburse Operasional Staf',
+  'Biaya Administrasi',
+  'Lainnya',
+];
+
+export function getExpenseSubCategories(category: string): string[] {
+  const normalized = category.trim().toLowerCase();
+  const matchedKey = Object.keys(DEFAULT_EXPENSE_SUBCATEGORIES).find(
+    (key) => key.toLowerCase() === normalized
+  );
+  return matchedKey ? DEFAULT_EXPENSE_SUBCATEGORIES[matchedKey] : FALLBACK_EXPENSE_SUBCATEGORIES;
+}
 
 export interface MarketingCampaign {
   id: string;
@@ -458,6 +578,8 @@ export const FIELD_LIMITS = {
   NOTES_MAX: 500,
   INVOICE_TITLE_MAX: 140,
   TX_DESC_MAX: 200,
+  TX_SUBCAT_MAX: 80,
+  TX_RECIPIENT_MAX: 30,
   CAMPAIGN_TITLE_MAX: 120,
   DOC_MAX_BYTES: 420000,
   SELFIE_MAX_BYTES: 250000,

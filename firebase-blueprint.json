@@ -90,6 +90,13 @@
         "adminVerificationNotes": { "type": "string", "minLength": 0, "maxLength": 300 },
         "adminVerifiedBy": { "type": "string", "minLength": 0, "maxLength": 100 },
         "adminVerifiedAt": { "type": "string", "minLength": 0, "maxLength": 30 },
+        "bnspStatus": { "type": "string", "enum": ["belum", "proses", "lulus", "tidak_lulus"] },
+        "bnspCertificateNo": { "type": "string", "minLength": 0, "maxLength": 80 },
+        "psychoTestStatus": { "type": "string", "enum": ["belum", "proses", "lulus", "tidak_lulus"] },
+        "psychoTestScore": { "type": "number" },
+        "finalMcuStatus": { "type": "string", "enum": ["belum", "proses", "fit_lengkap", "perlu_tindak_lanjut", "unfit"] },
+        "finalMcuDate": { "type": "string", "minLength": 0, "maxLength": 20 },
+        "finalMcuClinic": { "type": "string", "minLength": 0, "maxLength": 100 },
         "stage": { "type": "string", "enum": ["terdaftar", "verifikasi_admin", "seleksi_hr", "pelatihan", "proses_visa", "berangkat", "batal"] },
         "hrScore": { "type": "number" },
         "medicalStatus": { "type": "string", "enum": ["belum", "fit", "perlu_tindak_lanjut"] },
@@ -102,14 +109,14 @@
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
-      "required": ["registrationNo", "fullName", "nik", "phone", "email", "targetCountry", "jobSector", "marketingSource", "sponsorId", "sponsorCode", "sponsorName", "documentsCount", "membershipStatus", "adminMcuChecked", "adminDocsValidated", "adminVerificationStatus", "adminVerificationNotes", "adminVerifiedBy", "adminVerifiedAt", "stage", "hrScore", "medicalStatus", "passportNo", "departureDate", "packageFee", "paidAmount", "notes", "createdBy", "createdAt", "updatedAt"]
+      "required": ["registrationNo", "fullName", "nik", "phone", "email", "targetCountry", "jobSector", "marketingSource", "sponsorId", "sponsorCode", "sponsorName", "documentsCount", "membershipStatus", "adminMcuChecked", "adminDocsValidated", "adminVerificationStatus", "adminVerificationNotes", "adminVerifiedBy", "adminVerifiedAt", "bnspStatus", "bnspCertificateNo", "psychoTestStatus", "psychoTestScore", "finalMcuStatus", "finalMcuDate", "finalMcuClinic", "stage", "hrScore", "medicalStatus", "passportNo", "departureDate", "packageFee", "paidAmount", "notes", "createdBy", "createdAt", "updatedAt"]
     },
     "CandidateDocument": {
       "title": "CandidateDocument",
       "description": "Lampiran dokumen hasil scan atau unggahan peserta LPK",
       "type": "object",
       "properties": {
-        "docType": { "type": "string", "enum": ["KTP", "KK", "Ijazah", "Akta Kelahiran", "Paspor", "SKCK", "Foto", "Lainnya"] },
+        "docType": { "type": "string", "enum": ["KTP", "KK", "Ijazah", "Akta Kelahiran", "Paspor", "SKCK", "Sertifikat BNSP / Keahlian", "Hasil Psiko Test", "Hasil MCU Lengkap", "Foto", "Lainnya"] },
         "fileName": { "type": "string", "minLength": 1, "maxLength": 120 },
         "mimeType": { "type": "string", "minLength": 3, "maxLength": 60 },
         "dataUrl": { "type": "string", "minLength": 10, "maxLength": 450000 },
@@ -149,6 +156,9 @@
       "properties": {
         "type": { "type": "string", "enum": ["pemasukan", "pengeluaran"] },
         "category": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "subCategory": { "type": "string", "minLength": 0, "maxLength": 80 },
+        "recipientStaffIds": { "type": "array", "description": "Daftar UID karyawan/staf tujuan alokasi pengeluaran (opsional, maks 30)" },
+        "recipientStaffNames": { "type": "array", "description": "Daftar nama karyawan/staf tujuan alokasi pengeluaran (opsional, maks 30)" },
         "description": { "type": "string", "minLength": 2, "maxLength": 200 },
         "amount": { "type": "number" },
         "date": { "type": "string", "minLength": 8, "maxLength": 20 },
@@ -159,6 +169,18 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["type", "category", "description", "amount", "date", "referenceId", "division", "createdBy", "createdAt", "updatedAt"]
+    },
+    "CashflowCategory": {
+      "title": "CashflowCategory",
+      "description": "Kategori kustom pemasukan dan pengeluaran arus kas LPK",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "type": { "type": "string", "enum": ["pemasukan", "pengeluaran"] },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "type", "createdBy", "createdAt"]
     },
     "Campaign": {
       "title": "Campaign",
@@ -251,6 +273,10 @@
     "/transactions/{transactionId}": {
       "schema": { "$ref": "#/entities/Transaction" },
       "description": "Koleksi arus kas pemasukan dan pengeluaran real-time"
+    },
+    "/cashflowCategories/{categoryId}": {
+      "schema": { "$ref": "#/entities/CashflowCategory" },
+      "description": "Koleksi kategori kustom pemasukan dan pengeluaran keuangan"
     },
     "/campaigns/{campaignId}": {
       "schema": { "$ref": "#/entities/Campaign" },

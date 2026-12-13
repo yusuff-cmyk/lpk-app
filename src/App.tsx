@@ -1,14 +1,17 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   Activity,
+  ArrowLeft,
+  Briefcase,
   Clock,
+  Ellipsis,
   Globe2,
   LayoutDashboard,
+  LayoutGrid,
   LogOut,
   Megaphone,
-  Menu,
   Moon,
-  Shield,
+  Settings,
   Sun,
   UserCheck,
   Users,
@@ -33,8 +36,8 @@ import { CandidatesView } from './components/views/CandidatesView';
 import { DashboardView } from './components/views/DashboardView';
 import { FinanceView } from './components/views/FinanceView';
 import { MarketingView } from './components/views/MarketingView';
-import { RolesUsersView } from './components/views/RolesUsersView';
-import { SponsorsView } from './components/views/SponsorsView';
+import { SettingsView } from './components/views/SettingsView';
+import { StaffSponsorsView } from './components/views/StaffSponsorsView';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { useTheme } from './hooks/useTheme';
 import { exportCandidatesExcel, exportFinanceExcel, exportFinancePDF } from './lib/exportUtils';
@@ -49,17 +52,28 @@ import {
   type Sponsor,
 } from './types/lpk';
 
-type NavTab = 'dashboard' | 'candidates' | 'sponsors' | 'finance' | 'marketing' | 'attendance' | 'rbac' | 'logs';
+type NavTab = 'dashboard' | 'candidates' | 'team' | 'finance' | 'marketing' | 'attendance' | 'settings' | 'logs';
 
 const TAB_LABELS: Record<NavTab, string> = {
   dashboard: 'Dashboard',
   candidates: 'Peserta & Scan Dokumen',
-  sponsors: 'Sponsor & Referal',
+  team: 'Staf, Karyawan & Sponsor',
   finance: 'Keuangan & Invoicing',
   marketing: 'Marketing & Leads',
   attendance: 'Absensi & Sesi Login',
-  rbac: 'Role, Divisi & Staf',
+  settings: 'Pengaturan',
   logs: 'Log Aktivitas',
+};
+
+const MOBILE_SHORT_LABELS: Record<NavTab, string> = {
+  dashboard: 'Menu',
+  candidates: 'Peserta',
+  team: 'Staf',
+  finance: 'Keuangan',
+  marketing: 'Marketing',
+  attendance: 'Absensi',
+  settings: 'Atur',
+  logs: 'Log',
 };
 
 const AppWorkspace: React.FC = () => {
@@ -83,7 +97,7 @@ const AppWorkspace: React.FC = () => {
   } = useAuth();
 
   const [activeTab, setActiveTab] = useState<NavTab>('dashboard');
-  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [mobileMenuSheetOpen, setMobileMenuSheetOpen] = useState(false);
 
   const [candidates, setCandidates] = useState<Candidate[]>([]);
   const [sponsors, setSponsors] = useState<Sponsor[]>([]);
@@ -211,18 +225,31 @@ const AppWorkspace: React.FC = () => {
     canReadLogs,
   ]);
 
+  const effectiveIsManager = isManager && !previewRoleId;
+
   const navItems = useMemo(() => {
-    const items: { id: NavTab; label: string; icon: React.ReactNode; visible: boolean }[] = [
+    const items: {
+      id: NavTab;
+      label: string;
+      shortLabel: string;
+      icon: React.ReactNode;
+      mobileIcon: React.ReactNode;
+      visible: boolean;
+    }[] = [
       {
         id: 'dashboard',
         label: 'Dashboard',
+        shortLabel: MOBILE_SHORT_LABELS.dashboard,
         icon: <LayoutDashboard className="w-4 h-4" />,
+        mobileIcon: <LayoutGrid className="w-5 h-5" />,
         visible: hasPermission(Permission.VIEW_DASHBOARD),
       },
       {
         id: 'candidates',
         label: 'Peserta & Dokumen',
+        shortLabel: MOBILE_SHORT_LABELS.candidates,
         icon: <Users className="w-4 h-4" />,
+        mobileIcon: <Users className="w-5 h-5" />,
         visible:
           hasPermission(Permission.MANAGE_CANDIDATES) ||
           hasPermission(Permission.MANAGE_HR) ||
@@ -230,10 +257,21 @@ const AppWorkspace: React.FC = () => {
           hasPermission(Permission.MANAGE_INVOICES),
       },
       {
-        id: 'sponsors',
-        label: 'Sponsor & Referal',
-        icon: <UserCheck className="w-4 h-4" />,
+        id: 'team',
+        label: effectiveIsManager ? 'Staf, Karyawan & Sponsor' : 'Sponsor & Referal',
+        shortLabel: effectiveIsManager ? 'Staf' : 'Sponsor',
+        icon: effectiveIsManager ? (
+          <Briefcase className="w-4 h-4" />
+        ) : (
+          <UserCheck className="w-4 h-4" />
+        ),
+        mobileIcon: effectiveIsManager ? (
+          <Briefcase className="w-5 h-5" />
+        ) : (
+          <UserCheck className="w-5 h-5" />
+        ),
         visible:
+          effectiveIsManager ||
           hasPermission(Permission.MANAGE_SPONSORS) ||
           hasPermission(Permission.MANAGE_CANDIDATES) ||
           hasPermission(Permission.MANAGE_MARKETING),
@@ -241,7 +279,9 @@ const AppWorkspace: React.FC = () => {
       {
         id: 'finance',
         label: 'Keuangan & Invoicing',
+        shortLabel: MOBILE_SHORT_LABELS.finance,
         icon: <Wallet className="w-4 h-4" />,
+        mobileIcon: <Wallet className="w-5 h-5" />,
         visible:
           hasPermission(Permission.MANAGE_FINANCE) ||
           hasPermission(Permission.MANAGE_INVOICES),
@@ -249,32 +289,53 @@ const AppWorkspace: React.FC = () => {
       {
         id: 'marketing',
         label: 'Marketing & Leads',
+        shortLabel: MOBILE_SHORT_LABELS.marketing,
         icon: <Megaphone className="w-4 h-4" />,
+        mobileIcon: <Megaphone className="w-5 h-5" />,
         visible: hasPermission(Permission.MANAGE_MARKETING),
       },
       {
         id: 'attendance',
         label: 'Absensi & Sesi Login',
+        shortLabel: MOBILE_SHORT_LABELS.attendance,
         icon: <Clock className="w-4 h-4" />,
+        mobileIcon: <Clock className="w-5 h-5" />,
         visible: true,
       },
       {
-        id: 'rbac',
-        label: 'Role, Divisi & Staf',
-        icon: <Shield className="w-4 h-4" />,
+        id: 'settings',
+        label: 'Pengaturan',
+        shortLabel: MOBILE_SHORT_LABELS.settings,
+        icon: <Settings className="w-4 h-4" />,
+        mobileIcon: <Settings className="w-5 h-5" />,
         visible:
+          effectiveIsManager ||
           hasPermission(Permission.MANAGE_ROLES) ||
-          hasPermission(Permission.MANAGE_USERS),
+          hasPermission(Permission.MANAGE_BACKUP),
       },
       {
         id: 'logs',
         label: 'Log Aktivitas',
+        shortLabel: MOBILE_SHORT_LABELS.logs,
         icon: <Activity className="w-4 h-4" />,
+        mobileIcon: <Activity className="w-5 h-5" />,
         visible: hasPermission(Permission.VIEW_ACTIVITY_LOGS),
       },
     ];
     return items.filter((item) => item.visible);
-  }, [hasPermission]);
+  }, [hasPermission, effectiveIsManager]);
+
+  // Mobile bottom bar picks Dashboard ("Menu") + up to 3 top operational tabs + "Lainnya" sheet trigger
+  const mobileQuickTabs = useMemo(() => {
+    const homeItem = navItems.find((n) => n.id === 'dashboard');
+    const others = navItems.filter((n) => n.id !== 'dashboard').slice(0, 3);
+    return homeItem ? [homeItem, ...others] : navItems.slice(0, 4);
+  }, [navItems]);
+
+  const activeTitle =
+    activeTab === 'team' && !effectiveIsManager
+      ? 'Sponsor & Referal'
+      : TAB_LABELS[activeTab];
 
   // Keep active tab valid when role preview changes
   useEffect(() => {
@@ -285,8 +346,8 @@ const AppWorkspace: React.FC = () => {
 
   if (!authReady || (firebaseUser && profileLoading)) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-950">
-        <div className="text-sm font-medium text-slate-600 dark:text-slate-300">
+      <div className="min-h-screen flex items-center justify-center bg-graphite-50 dark:bg-graphite-950">
+        <div className="text-sm font-medium text-graphite-600 dark:text-graphite-300">
           Memuat ruang kerja LPK NusaGlobal...
         </div>
       </div>
@@ -303,8 +364,8 @@ const AppWorkspace: React.FC = () => {
 
   if (!isManager && attendanceLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-950">
-        <div className="text-sm font-medium text-slate-600 dark:text-slate-300">
+      <div className="min-h-screen flex items-center justify-center bg-graphite-50 dark:bg-graphite-950">
+        <div className="text-sm font-medium text-graphite-600 dark:text-graphite-300">
           Memeriksa sesi login dan status absensi hari ini...
         </div>
       </div>
@@ -318,42 +379,27 @@ const AppWorkspace: React.FC = () => {
   const navigateTo = (tab: string) => {
     if (navItems.some((n) => n.id === tab)) {
       setActiveTab(tab as NavTab);
-      setSidebarOpen(false);
+      setMobileMenuSheetOpen(false);
     }
   };
 
-  return (
-    <div className="min-h-screen flex bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100">
-      {/* Mobile Sidebar Backdrop */}
-      {sidebarOpen && (
-        <div
-          className="fixed inset-0 z-40 bg-slate-950/50 lg:hidden"
-          onClick={() => setSidebarOpen(false)}
-        />
-      )}
+  const isMoreTabActive =
+    activeTab !== 'dashboard' && !mobileQuickTabs.some((item) => item.id === activeTab);
 
-      {/* Sidebar */}
-      <aside
-        className={`fixed inset-y-0 left-0 z-50 w-64 border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex flex-col justify-between transition-transform duration-200 lg:static lg:translate-x-0 ${
-          sidebarOpen ? 'translate-x-0' : '-translate-x-full'
-        }`}
-      >
+  return (
+    <div className="min-h-screen flex bg-graphite-50 dark:bg-graphite-950 text-graphite-900 dark:text-graphite-100">
+      {/* Desktop-Only Sidebar (No sidebar menu on smartphone) */}
+      <aside className="hidden lg:flex lg:static w-64 shrink-0 border-r border-graphite-200 dark:border-graphite-800 bg-white dark:bg-graphite-900 flex-col justify-between">
         <div>
-          <div className="h-16 px-5 flex items-center justify-between border-b border-slate-200 dark:border-slate-800">
+          <div className="h-16 px-5 flex items-center justify-between border-b border-graphite-200 dark:border-graphite-800">
             <div className="flex items-center gap-2.5 whitespace-nowrap">
-              <div className="w-8 h-8 rounded-lg bg-blue-700 flex items-center justify-center text-white shrink-0">
+              <div className="w-8 h-8 rounded-lg bg-petrol-700 dark:bg-petrol-600 flex items-center justify-center text-white shrink-0">
                 <Globe2 className="w-4 h-4" />
               </div>
-              <span className="text-sm font-bold tracking-tight">LPK NusaGlobal</span>
+              <span className="text-sm font-semibold tracking-tight text-graphite-900 dark:text-graphite-100">
+                LPK NusaGlobal
+              </span>
             </div>
-            <button
-              type="button"
-              onClick={() => setSidebarOpen(false)}
-              className="lg:hidden p-1 text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
-              aria-label="Tutup menu"
-            >
-              <X className="w-4 h-4" />
-            </button>
           </div>
 
           <nav className="p-3 space-y-1">
@@ -364,10 +410,10 @@ const AppWorkspace: React.FC = () => {
                   key={item.id}
                   type="button"
                   onClick={() => navigateTo(item.id)}
-                  className={`w-full flex items-center gap-3 rounded-lg px-3 py-2.5 text-xs font-medium transition-colors whitespace-nowrap ${
+                  className={`w-full flex items-center gap-3 rounded-lg px-3 py-2 text-xs transition-colors whitespace-nowrap ${
                     active
-                      ? 'bg-blue-700 text-white'
-                      : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-slate-100'
+                      ? 'bg-petrol-50 dark:bg-petrol-950/70 text-petrol-800 dark:text-petrol-300 border border-petrol-200/80 dark:border-petrol-800/60 font-semibold'
+                      : 'text-graphite-600 dark:text-graphite-300 border border-transparent font-medium hover:bg-graphite-100 dark:hover:bg-graphite-800 hover:text-graphite-900 dark:hover:text-graphite-100'
                   }`}
                 >
                   {item.icon}
@@ -379,14 +425,14 @@ const AppWorkspace: React.FC = () => {
 
           {/* Manager Preview Switcher */}
           {isManager && roles.length > 0 && (
-            <div className="mx-3 mt-4 p-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40">
-              <label className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1.5">
+            <div className="mx-3 mt-4 p-3 rounded-lg border border-graphite-200 dark:border-graphite-800 bg-graphite-50 dark:bg-graphite-800/40">
+              <label className="block text-[11px] font-semibold text-graphite-500 dark:text-graphite-400 mb-1.5">
                 Pratinjau Tampilan Divisi
               </label>
               <select
                 value={previewRoleId || ''}
                 onChange={(e) => setPreviewRoleId(e.target.value || null)}
-                className="w-full rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs text-slate-800 dark:text-slate-100"
+                className="w-full rounded-md border border-graphite-200 dark:border-graphite-700 bg-white dark:bg-graphite-900 px-2.5 py-1.5 text-xs text-graphite-800 dark:text-graphite-100 focus:outline-none focus:ring-2 focus:ring-petrol-600/30 focus:border-petrol-600"
               >
                 <option value="">Manajer (Akses Penuh)</option>
                 {roles
@@ -401,12 +447,12 @@ const AppWorkspace: React.FC = () => {
           )}
         </div>
 
-        <div className="p-4 border-t border-slate-200 dark:border-slate-800 space-y-3">
+        <div className="p-4 border-t border-graphite-200 dark:border-graphite-800 space-y-3">
           <div className="text-xs space-y-0.5">
-            <div className="font-semibold text-slate-900 dark:text-slate-100 truncate">
+            <div className="font-semibold text-graphite-900 dark:text-graphite-100 truncate">
               {profile?.displayName || firebaseUser.displayName}
             </div>
-            <div className="text-slate-500 dark:text-slate-400 truncate">
+            <div className="text-graphite-500 dark:text-graphite-400 truncate">
               {effectiveRole?.name || 'Manajer'} · {effectiveRole?.division || 'Eksekutif'}
             </div>
             {todayAttendance ? (
@@ -414,7 +460,7 @@ const AppWorkspace: React.FC = () => {
                 Absen masuk: {todayAttendance.checkInTime} · Sesi {todayAttendance.loginSessions}x
               </div>
             ) : isManager ? (
-              <div className="text-[11px] text-slate-500 dark:text-slate-400">
+              <div className="text-[11px] text-graphite-500 dark:text-graphite-400">
                 Bebas wajib absen (Manajer)
               </div>
             ) : null}
@@ -422,7 +468,7 @@ const AppWorkspace: React.FC = () => {
           <button
             type="button"
             onClick={logout}
-            className="w-full inline-flex items-center justify-center gap-2 rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+            className="w-full inline-flex items-center justify-center gap-2 rounded-lg border border-graphite-200 dark:border-graphite-700 px-3 py-2 text-xs font-medium text-graphite-700 dark:text-graphite-200 hover:bg-graphite-100 dark:hover:bg-graphite-800 transition-colors"
           >
             <LogOut className="w-3.5 h-3.5" />
             Keluar Akun
@@ -432,31 +478,51 @@ const AppWorkspace: React.FC = () => {
 
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="h-16 px-4 sm:px-6 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3 min-w-0">
-            <button
-              type="button"
-              onClick={() => setSidebarOpen(true)}
-              className="lg:hidden p-2 rounded-lg border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300"
-              aria-label="Buka menu navigasi"
-            >
-              <Menu className="w-4 h-4" />
-            </button>
-            <div className="flex items-center gap-2 text-xs sm:text-sm truncate">
-              <span className="text-slate-500 dark:text-slate-400 hidden sm:inline">Portal Internal</span>
-              <span className="text-slate-400 hidden sm:inline">/</span>
-              <h1 className="font-semibold text-slate-900 dark:text-slate-100 truncate">
-                {TAB_LABELS[activeTab]}
-              </h1>
-            </div>
+        <header className="sticky top-0 z-30 h-14 lg:static lg:h-16 px-3.5 sm:px-6 border-b border-graphite-200 dark:border-graphite-800 bg-white/95 dark:bg-graphite-900/95 lg:bg-white lg:dark:bg-graphite-900 backdrop-blur-md lg:backdrop-blur-none flex items-center justify-between gap-3">
+          {/* Mobile Header Left: Brand on Dashboard, Thumb Back-to-Menu on Subviews */}
+          <div className="flex lg:hidden items-center gap-2.5 min-w-0">
+            {activeTab === 'dashboard' ? (
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-9 h-9 rounded-xl bg-petrol-700 dark:bg-petrol-600 flex items-center justify-center text-white shrink-0">
+                  <Globe2 className="w-4 h-4" />
+                </div>
+                <span className="text-sm font-bold tracking-tight text-graphite-900 dark:text-graphite-100 truncate">
+                  LPK NusaGlobal
+                </span>
+              </div>
+            ) : (
+              <div className="flex items-center gap-2 min-w-0">
+                <button
+                  type="button"
+                  onClick={() => navigateTo('dashboard')}
+                  className="inline-flex items-center gap-1 rounded-xl bg-petrol-50 dark:bg-petrol-950/60 border border-petrol-200/70 dark:border-petrol-800/60 px-2.5 min-h-[40px] text-xs font-semibold text-petrol-800 dark:text-petrol-300 active:scale-[0.97] transition-transform shrink-0"
+                  aria-label="Kembali ke menu utama"
+                >
+                  <ArrowLeft className="w-4 h-4" />
+                  <span>Menu</span>
+                </button>
+                <h1 className="text-sm font-semibold text-graphite-900 dark:text-graphite-100 truncate">
+                  {activeTitle}
+                </h1>
+              </div>
+            )}
           </div>
 
-          <div className="flex items-center gap-2.5 shrink-0">
+          {/* Desktop Header Left */}
+          <div className="hidden lg:flex items-center gap-2 text-sm truncate">
+            <span className="text-graphite-500 dark:text-graphite-400">Portal Internal</span>
+            <span className="text-graphite-400">/</span>
+            <h1 className="font-semibold text-graphite-900 dark:text-graphite-100 truncate">
+              {activeTitle}
+            </h1>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
             <PWAInstallButton />
             <button
               type="button"
               onClick={toggleTheme}
-              className="p-2 rounded-lg border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+              className="min-h-[40px] min-w-[40px] lg:min-h-0 lg:min-w-0 p-2 rounded-xl lg:rounded-lg border border-graphite-200 dark:border-graphite-800 text-graphite-600 dark:text-graphite-300 hover:bg-graphite-100 dark:hover:bg-graphite-800 transition-colors flex items-center justify-center"
               aria-label="Ganti mode terang atau gelap"
               title={theme === 'dark' ? 'Beralih ke Mode Terang' : 'Beralih ke Mode Gelap'}
             >
@@ -465,7 +531,7 @@ const AppWorkspace: React.FC = () => {
           </div>
         </header>
 
-        <main className="flex-1 p-4 sm:p-6 max-w-[1440px] w-full mx-auto">
+        <main className="flex-1 p-3.5 sm:p-6 pb-24 lg:pb-6 max-w-[1440px] w-full mx-auto">
           {syncError && (
             <div className="mb-4 rounded-xl border border-red-200 dark:border-red-900/50 bg-red-50 dark:bg-red-950/40 px-4 py-3 flex items-center justify-between gap-3 text-xs text-red-700 dark:text-red-300">
               <span>{syncError}</span>
@@ -508,8 +574,8 @@ const AppWorkspace: React.FC = () => {
             <CandidatesView candidates={candidates} sponsors={sponsors} />
           )}
 
-          {activeTab === 'sponsors' && (
-            <SponsorsView sponsors={sponsors} candidates={candidates} />
+          {activeTab === 'team' && (
+            <StaffSponsorsView sponsors={sponsors} candidates={candidates} />
           )}
 
           {activeTab === 'finance' && (
@@ -524,11 +590,169 @@ const AppWorkspace: React.FC = () => {
 
           {activeTab === 'attendance' && <AttendanceView />}
 
-          {activeTab === 'rbac' && <RolesUsersView />}
+          {activeTab === 'settings' && <SettingsView />}
 
           {activeTab === 'logs' && <ActivityLogsView logs={logs} />}
         </main>
       </div>
+
+      {/* Mobile Fixed Bottom Thumb Navigation Bar (No Sidebar on Mobile) */}
+      <nav
+        aria-label="Navigasi utama ponsel"
+        className="fixed bottom-0 inset-x-0 z-40 lg:hidden border-t border-graphite-200 dark:border-graphite-800 bg-white/95 dark:bg-graphite-900/95 backdrop-blur-md pb-[env(safe-area-inset-bottom)]"
+      >
+        <div className="flex items-stretch justify-around h-[60px] px-1.5 max-w-lg mx-auto">
+          {mobileQuickTabs.map((item) => {
+            const active = activeTab === item.id && !mobileMenuSheetOpen;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => navigateTo(item.id)}
+                className={`flex-1 min-h-[48px] flex flex-col items-center justify-center gap-0.5 rounded-xl transition-transform active:scale-[0.95] ${
+                  active
+                    ? 'text-petrol-700 dark:text-petrol-300 font-semibold'
+                    : 'text-graphite-500 dark:text-graphite-400 font-medium'
+                }`}
+              >
+                <span
+                  className={`flex items-center justify-center w-9 h-7 rounded-xl transition-colors ${
+                    active ? 'bg-petrol-50 dark:bg-petrol-950/70' : ''
+                  }`}
+                >
+                  {item.mobileIcon}
+                </span>
+                <span className="text-[10px] leading-tight tracking-tight truncate max-w-[68px]">
+                  {item.shortLabel}
+                </span>
+              </button>
+            );
+          })}
+
+          <button
+            type="button"
+            onClick={() => setMobileMenuSheetOpen(true)}
+            className={`flex-1 min-h-[48px] flex flex-col items-center justify-center gap-0.5 rounded-xl transition-transform active:scale-[0.95] ${
+              mobileMenuSheetOpen || isMoreTabActive
+                ? 'text-petrol-700 dark:text-petrol-300 font-semibold'
+                : 'text-graphite-500 dark:text-graphite-400 font-medium'
+            }`}
+            aria-label="Buka semua menu dan akun"
+          >
+            <span
+              className={`flex items-center justify-center w-9 h-7 rounded-xl transition-colors ${
+                mobileMenuSheetOpen || isMoreTabActive ? 'bg-petrol-50 dark:bg-petrol-950/70' : ''
+              }`}
+            >
+              <Ellipsis className="w-5 h-5" />
+            </span>
+            <span className="text-[10px] leading-tight tracking-tight">Lainnya</span>
+          </button>
+        </div>
+      </nav>
+
+      {/* Mobile Thumb-Friendly Bottom Sheet for All Modules, Role Preview & Account */}
+      {mobileMenuSheetOpen && (
+        <div
+          className="fixed inset-0 z-50 lg:hidden flex items-end bg-graphite-950/55 backdrop-blur-xs"
+          onClick={() => setMobileMenuSheetOpen(false)}
+        >
+          <div
+            className="w-full max-h-[82vh] rounded-t-3xl border-t border-graphite-200 dark:border-graphite-800 bg-white dark:bg-graphite-900 shadow-md flex flex-col overflow-hidden pb-[env(safe-area-inset-bottom)]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="pt-3 pb-2 flex justify-center">
+              <div className="w-10 h-1.5 rounded-sm bg-graphite-300 dark:bg-graphite-700" />
+            </div>
+
+            <div className="px-5 pb-3 border-b border-graphite-200 dark:border-graphite-800 flex items-center justify-between">
+              <div>
+                <h2 className="text-sm font-bold text-graphite-900 dark:text-graphite-100">
+                  Semua Menu & Akun
+                </h2>
+                <p className="text-[11px] text-graphite-500 dark:text-graphite-400">
+                  {profile?.displayName || firebaseUser.displayName} · {effectiveRole?.name || 'Manajer'}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setMobileMenuSheetOpen(false)}
+                className="min-h-[40px] min-w-[40px] rounded-xl flex items-center justify-center text-graphite-500 hover:bg-graphite-100 dark:hover:bg-graphite-800"
+                aria-label="Tutup menu"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-4 overflow-y-auto space-y-4">
+              <div className="grid grid-cols-2 gap-2.5">
+                {navItems.map((item) => {
+                  const active = activeTab === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => navigateTo(item.id)}
+                      className={`min-h-[60px] rounded-2xl border p-3 flex items-center gap-3 text-left transition-transform active:scale-[0.97] ${
+                        active
+                          ? 'border-petrol-500 bg-petrol-50 dark:bg-petrol-950/60 text-petrol-800 dark:text-petrol-300'
+                          : 'border-graphite-200 dark:border-graphite-800 bg-graphite-50/70 dark:bg-graphite-800/40 text-graphite-800 dark:text-graphite-100'
+                      }`}
+                    >
+                      <div
+                        className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
+                          active
+                            ? 'bg-petrol-700 text-white dark:bg-petrol-600'
+                            : 'bg-white dark:bg-graphite-900 border border-graphite-200 dark:border-graphite-700 text-petrol-700 dark:text-petrol-400'
+                        }`}
+                      >
+                        {item.mobileIcon}
+                      </div>
+                      <span className="text-xs font-semibold leading-snug line-clamp-2">
+                        {item.label}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {isManager && roles.length > 0 && (
+                <div className="rounded-2xl border border-graphite-200 dark:border-graphite-800 bg-graphite-50 dark:bg-graphite-800/40 p-3.5">
+                  <label className="block text-xs font-semibold text-graphite-600 dark:text-graphite-300 mb-2">
+                    Pratinjau Tampilan Divisi
+                  </label>
+                  <select
+                    value={previewRoleId || ''}
+                    onChange={(e) => {
+                      setPreviewRoleId(e.target.value || null);
+                      setMobileMenuSheetOpen(false);
+                    }}
+                    className="w-full min-h-[44px] rounded-xl border border-graphite-200 dark:border-graphite-700 bg-white dark:bg-graphite-900 px-3 py-2 text-xs text-graphite-900 dark:text-graphite-100"
+                  >
+                    <option value="">Manajer (Akses Penuh)</option>
+                    {roles
+                      .filter((r) => r.id !== 'manajer')
+                      .map((r) => (
+                        <option key={r.id} value={r.id}>
+                          {r.name} ({r.division})
+                        </option>
+                      ))}
+                  </select>
+                </div>
+              )}
+
+              <button
+                type="button"
+                onClick={logout}
+                className="w-full min-h-[48px] inline-flex items-center justify-center gap-2 rounded-2xl border border-red-200 dark:border-red-900/50 bg-red-50/70 dark:bg-red-950/30 px-4 py-3 text-xs font-semibold text-red-700 dark:text-red-300 active:scale-[0.98] transition-transform"
+              >
+                <LogOut className="w-4 h-4" />
+                Keluar Akun
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <OfflineIndicator />
     </div>
